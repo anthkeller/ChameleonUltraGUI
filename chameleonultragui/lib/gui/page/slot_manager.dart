@@ -10,8 +10,10 @@ import 'package:chameleonultragui/helpers/general.dart';
 import 'package:chameleonultragui/helpers/hf14a4_slot.dart';
 import 'package:chameleonultragui/helpers/mifare_classic/general.dart';
 import 'package:chameleonultragui/helpers/mifare_ultralight/general.dart';
+import 'package:chameleonultragui/helpers/slot_backup.dart';
 import 'package:chameleonultragui/main.dart';
 import 'package:chameleonultragui/sharedprefsprovider.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -532,6 +534,89 @@ class SlotManagerPageState extends State<SlotManagerPage> {
     );
   }
 
+  String? _backupStatus;
+
+  Future<void> _backupAllSlots() async {
+    if (progress != -1 || _backupStatus != null) return;
+    final appState = context.read<ChameleonGUIState>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _backupStatus = 'Starting 8-slot backup...');
+    try {
+      final backup = await backupAllSlotsFromDevice(
+        appState.communicator!,
+        onProgress: (cur, total, status) {
+          if (mounted) setState(() => _backupStatus = '$status ($cur/$total)');
+        },
+      );
+      final bytes = Uint8List.fromList(utf8.encode(backup.toJsonString()));
+      final ts = DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
+      await FilePicker.saveFile(
+        dialogTitle: 'Save 8-Slot Device Backup',
+        fileName: 'chameleon-slots-$ts.json',
+        bytes: bytes,
+      );
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('All 8 slots backed up successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Backup failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _backupStatus = null);
+        refreshSlot();
+      }
+    }
+  }
+
+  Future<void> _restoreAllSlots() async {
+    if (progress != -1 || _backupStatus != null) return;
+    final appState = context.read<ChameleonGUIState>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final picked = await FilePicker.pickFiles(
+        dialogTitle: 'Select 8-Slot Device Backup (.json)',
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      if (picked.isEmpty) return;
+      final bytes = await picked.first.readAsBytes();
+      final backup = DeviceSlotBackup.fromJsonString(utf8.decode(bytes));
+      if (!mounted) return;
+      setState(() => _backupStatus = 'Restoring ${backup.slots.length} slots...');
+      await restoreAllSlotsToDevice(
+        appState.communicator!,
+        backup,
+        onProgress: (cur, total, status) {
+          if (mounted) setState(() => _backupStatus = '$status ($cur/$total)');
+        },
+      );
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+              content: Text(
+                  'Restored ${backup.slots.length} slots to device')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Restore failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _backupStatus = null);
+        refreshSlot();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     var appState = context.read<ChameleonGUIState>();
@@ -540,11 +625,39 @@ class SlotManagerPageState extends State<SlotManagerPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations.slot_manager),
+        actions: [
+          IconButton(
+            tooltip: 'Backup all 8 slots',
+            icon: const Icon(Icons.backup_outlined),
+            onPressed: _backupStatus != null ? null : _backupAllSlots,
+          ),
+          IconButton(
+            tooltip: 'Restore 8 slots from backup',
+            icon: const Icon(Icons.restore_outlined),
+            onPressed: _backupStatus != null ? null : _restoreAllSlots,
+          ),
+        ],
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
+            if (_backupStatus != null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(_backupStatus!),
+                  ],
+                ),
+              ),
             FutureBuilder(
               future: loadSlotData(),
               builder: (BuildContext context, AsyncSnapshot<void> snapshot) {

@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:chameleonultragui/gui/menu/dialogs/card/edit.dart';
 import 'package:chameleonultragui/gui/menu/dialogs/dictionary/export.dart';
 import 'package:chameleonultragui/gui/menu/pages/dump_editor.dart';
+import 'package:chameleonultragui/helpers/card_save_converters.dart';
 import 'package:chameleonultragui/helpers/definitions.dart';
+import 'package:chameleonultragui/helpers/desfire/desfire.dart';
 import 'package:chameleonultragui/helpers/mifare_classic/general.dart';
 import 'package:chameleonultragui/helpers/mifare_ultralight/general.dart';
 import 'package:chameleonultragui/helpers/ndef.dart';
+import 'package:chameleonultragui/helpers/type4/type4_ndef.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:chameleonultragui/helpers/general.dart';
 import 'package:chameleonultragui/sharedprefsprovider.dart';
@@ -92,6 +98,12 @@ class CardViewMenuState extends State<CardViewMenu> {
   List<NdefRecord> _decodeNdefRecords() {
     if (currentSavedCard.data.isEmpty) return const [];
     try {
+      if (currentSavedCard.tag == TagType.st25ta) {
+        final raw = Uint8List.fromList(
+            currentSavedCard.data.expand((e) => e).toList());
+        if (raw.isEmpty) return const [];
+        return NdefCodec.decodeMessage(raw);
+      }
       final container =
           NdefContainer.detect(currentSavedCard.tag, currentSavedCard.data);
       if (container == null || container.message.isEmpty) return const [];
@@ -122,6 +134,13 @@ class CardViewMenuState extends State<CardViewMenu> {
     final records = _decodeNdefRecords();
     if (records.isEmpty) {
       return const SizedBox.shrink();
+    }
+
+    SdmUrlInspection? sdm;
+    for (final rec in records) {
+      if (rec.kind == NdefRecordKind.uri) {
+        sdm ??= SdmUrlInspection.inspectUri(rec.displayValue);
+      }
     }
 
     return Card(
@@ -165,6 +184,119 @@ class CardViewMenuState extends State<CardViewMenu> {
                 ],
               ),
             ],
+            if (sdm != null && sdm.hasSdmParameters) ...[
+              const Divider(height: 14),
+              const Text(
+                'NTAG 424 DNA SDM / SUN Parameters',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              for (final entry in sdm.detectedParams.entries)
+                SelectableText(
+                  '${entry.key}: ${entry.value}',
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesfireSummaryCard() {
+    if (currentSavedCard.tag != TagType.desfire ||
+        currentSavedCard.data.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    DesfireCardDump? dump;
+    try {
+      final decoded = jsonDecode(utf8.decode(currentSavedCard.data.first));
+      if (decoded is Map<String, dynamic>) {
+        dump = DesfireCardDump.tryFromPersistenceJson(decoded);
+      }
+    } catch (_) {}
+    if (dump == null) return const SizedBox.shrink();
+
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'DESFire Dump',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Copy DESFire JSON',
+                  icon: const Icon(Icons.copy),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(
+                      text: const JsonEncoder.withIndent('  ')
+                          .convert(dump!.toJson()),
+                    ));
+                  },
+                ),
+              ],
+            ),
+            Text(
+                '${dump.version.productName} (${dump.version.storageDescription})'),
+            if (dump.freeMemory != null)
+              Text('Free memory: ${dump.freeMemory} B'),
+            Text('Applications: ${dump.applications.length}'),
+            const SizedBox(height: 4),
+            for (final app in dump.applications)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: SelectableText(
+                  'AID ${app.aidHex} — ${app.files.length} file(s)',
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMifarePlusSummaryCard() {
+    if (currentSavedCard.tag != TagType.mifarePlus ||
+        currentSavedCard.data.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'MIFARE Plus Blocks (${currentSavedCard.data.length})',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 200),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int i = 0; i < currentSavedCard.data.length; i++)
+                      SelectableText(
+                        'Block ${i.toString().padLeft(3, '0')}: ${bytesToHexSpace(currentSavedCard.data[i])}',
+                        style: const TextStyle(
+                            fontFamily: 'monospace', fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -419,8 +551,13 @@ class CardViewMenuState extends State<CardViewMenu> {
                 _buildUltralightHexDump(),
               ]),
             if (isMifareClassic(currentSavedCard.tag) ||
-                isMifareUltralight(currentSavedCard.tag))
+                isMifareUltralight(currentSavedCard.tag) ||
+                currentSavedCard.tag == TagType.st25ta)
               _buildNdefCard(localizations),
+            if (currentSavedCard.tag == TagType.desfire)
+              _buildDesfireSummaryCard(),
+            if (currentSavedCard.tag == TagType.mifarePlus)
+              _buildMifarePlusSummaryCard(),
           ],
         ],
       )),
@@ -515,6 +652,16 @@ class CardViewMenuState extends State<CardViewMenu> {
               IconButton(
                 tooltip: localizations.export,
                 onPressed: () async {
+                  final flipperText = chameleonTagToFrequency(
+                              currentSavedCard.tag) ==
+                          TagFrequency.lf
+                      ? cardSaveToFlipperRfid(currentSavedCard)
+                      : cardSaveToFlipperNfc(currentSavedCard);
+                  final flipperExt = chameleonTagToFrequency(
+                              currentSavedCard.tag) ==
+                          TagFrequency.lf
+                      ? '.rfid'
+                      : '.nfc';
                   await showDialog(
                     context: context,
                     builder: (BuildContext context) {
@@ -530,6 +677,24 @@ class CardViewMenuState extends State<CardViewMenu> {
                                 }
                               },
                               child: Text(localizations.save_as(".bin")),
+                            ),
+                          if (flipperText != null)
+                            ElevatedButton(
+                              onPressed: () async {
+                                final safeName = currentSavedCard.name
+                                    .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+                                await FilePicker.saveFile(
+                                  dialogTitle: '${localizations.output_file}:',
+                                  fileName: '$safeName$flipperExt',
+                                  bytes: Uint8List.fromList(
+                                      utf8.encode(flipperText)),
+                                );
+                                if (context.mounted) {
+                                  Navigator.pop(context);
+                                }
+                              },
+                              child: Text(
+                                  localizations.save_as("Flipper $flipperExt")),
                             ),
                           ElevatedButton(
                             onPressed: () async {

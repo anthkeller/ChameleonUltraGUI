@@ -36,7 +36,12 @@ String? validateUid(
       if (cleanValue.length != 14) {
         return l.must_be(7, l.uid);
       }
-    } else if (isCreate && tagType == TagType.hf14a4) {
+    } else if (isCreate &&
+        (tagType == TagType.hf14a4 ||
+            tagType == TagType.desfire ||
+            tagType == TagType.mifarePlus ||
+            tagType == TagType.st25ta ||
+            tagType == TagType.seos)) {
       if (!(cleanValue.length == 8 ||
           cleanValue.length == 14 ||
           cleanValue.length == 20)) {

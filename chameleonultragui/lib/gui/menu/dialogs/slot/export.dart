@@ -175,6 +175,26 @@ class SlotExportMenuState extends State<SlotExportMenu> {
               card.data = [ndef.$1];
             }
           } catch (_) {}
+        } else if (widget.slotTypes.hf == TagType.mifarePlus) {
+          try {
+            final cfg = await appState.communicator!.mfPlusGetConfig();
+            final totalBlocks = cfg.$3.clamp(0, 128);
+            final blocks = <Uint8List>[];
+            int offset = 0;
+            while (offset < totalBlocks) {
+              final chunkCount =
+                  (totalBlocks - offset) > 16 ? 16 : (totalBlocks - offset);
+              final raw = await appState.communicator!
+                  .mfPlusGetBlocks(offset, chunkCount);
+              for (int b = 0; b + 16 <= raw.length; b += 16) {
+                blocks.add(Uint8List.fromList(raw.sublist(b, b + 16)));
+              }
+              offset += chunkCount;
+            }
+            if (blocks.isNotEmpty) {
+              card.data = blocks;
+            }
+          } catch (_) {}
         }
         return card;
       }
