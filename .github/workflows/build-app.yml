@@ -30,6 +30,32 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+      - name: Configure Google Maven Central mirror (avoid HTTP 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          def patchRepos = { RepositoryHandler repos ->
+              repos.all { ArtifactRepository repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def url = repo.url.toString()
+                      if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
+                          repo.url = 'https://maven-central.storage-download.googleapis.com/maven2'
+                      }
+                  }
+              }
+              repos.addFirst(repos.maven {
+                  name = 'GoogleMavenCentralMirror'
+                  url = 'https://maven-central.storage-download.googleapis.com/maven2'
+              })
+          }
+          allprojects {
+              patchRepos(buildscript.repositories)
+              patchRepos(repositories)
+          }
+          settingsEvaluated { settings ->
+              patchRepos(settings.pluginManagement.repositories)
+          }
+          EOF
       - run: flutter pub get
       - run: flutter build apk --build-number ${{ github.run_number }}
       - uses: actions/upload-artifact@v7
