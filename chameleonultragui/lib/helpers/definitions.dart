@@ -123,8 +123,12 @@ enum ChameleonCommand {
   scanPyramidTag(3021),
   scanParadoxTag(3022),
   writeParadoxToT5577(3023),
+  scanFdxBTag(3024),
+  writeFdxBToT5577(3025),
   scanIndalaTag(3026),
   writeIndalaToT5577(3027),
+  scanAwidTag(3037),
+  writeAwidToT5577(3038),
   lfSniff(3031),
 
   mf1LoadBlockData(4000),
@@ -170,6 +174,12 @@ enum ChameleonCommand {
   mf1SetPrngType(4041),
   mf1SetFieldOffDoReset(4038),
   mf1GetFieldOffDoReset(4039),
+  desfireGetVersion(4047),
+  desfireSetVersion(4048),
+  desfireClearData(4049),
+  desfireAddApp(4050),
+  desfireAddFile(4051),
+  desfireAppendFileData(4052),
 
   // read slot info
   mf1GetBlockData(4008),
@@ -204,7 +214,13 @@ enum ChameleonCommand {
   getIndalaEmulatorID(5017),
 
   setPyramidEmulatorID(5018),
-  getPyramidEmulatorID(5019);
+  getPyramidEmulatorID(5019),
+
+  setFdxBEmulatorID(5020),
+  getFdxBEmulatorID(5021),
+
+  setAwidEmulatorID(5022),
+  getAwidEmulatorID(5023);
 
   const ChameleonCommand(this.value);
   final int value;
@@ -217,6 +233,7 @@ enum TagType {
   em410X32(102),
   em410X64(103),
   em410XElectra(104),
+  fdxb(110),
   pac(150),
   viking(170),
   jablotron(180),
@@ -224,6 +241,7 @@ enum TagType {
   ioProx(201),
   pyramid(202),
   paradox(203),
+  awid(204),
   indala(300),
   idteck(310),
   mifareMini(1000),
@@ -239,6 +257,7 @@ enum TagType {
   ultralightC(1104),
   ultralight11(1105),
   ultralight21(1106),
+  desfire(1300),
   hf14a4(3000);
 
   const TagType(this.value);
@@ -816,6 +835,112 @@ class PyramidCard extends LFCard {
 
   PyramidCard({
     super.type = TagType.pyramid,
+    required super.uid,
+  });
+}
+
+class FdxBCard extends LFCard {
+  factory FdxBCard.fromBytes(Uint8List bytes) {
+    return FdxBCard(uid: bytes);
+  }
+
+  factory FdxBCard.fromUID(String uid) {
+    return FdxBCard.fromBytes(hexToBytes(uid));
+  }
+
+  /// ISO 11784 38-bit national ID (LSB-first bits 0..37).
+  int get nationalId {
+    if (uid.length < 6) return 0;
+    int val = 0;
+    for (int bit = 0; bit < 38; bit++) {
+      if (((uid[bit ~/ 8] >> (bit % 8)) & 1) != 0) {
+        val |= 1 << bit;
+      }
+    }
+    return val;
+  }
+
+  /// ISO 11784 10-bit country code (LSB-first bits 38..47).
+  int get countryCode {
+    if (uid.length < 6) return 0;
+    int val = 0;
+    for (int i = 0; i < 10; i++) {
+      final bit = 38 + i;
+      if (((uid[bit ~/ 8] >> (bit % 8)) & 1) != 0) {
+        val |= 1 << i;
+      }
+    }
+    return val;
+  }
+
+  bool get isAnimal => uid.length >= 8 && ((uid[7] & 0x80) != 0);
+
+  @override
+  String toViewableString() {
+    if (uid.length < 8) return toString();
+    final cc = countryCode.toString().padLeft(3, '0');
+    final nid = nationalId.toString().padLeft(12, '0');
+    return '$cc-$nid (${toString()})';
+  }
+
+  FdxBCard({
+    super.type = TagType.fdxb,
+    required super.uid,
+  });
+}
+
+class AwidCard extends LFCard {
+  factory AwidCard.fromBytes(Uint8List bytes) {
+    return AwidCard(uid: bytes);
+  }
+
+  factory AwidCard.fromUID(String uid) {
+    return AwidCard.fromBytes(hexToBytes(uid));
+  }
+
+  /// Extracts the 66 data bits from the 22 4-bit odd-parity blocks after the 8-bit preamble.
+  List<int> _extractDataBits() {
+    if (uid.length < 12) return const [];
+    final bits = <int>[];
+    for (int blk = 0; blk < 22; blk++) {
+      final base = 8 + blk * 4;
+      for (int j = 0; j < 3; j++) {
+        final pos = base + j;
+        bits.add((uid[pos ~/ 8] >> (7 - (pos % 8))) & 1);
+      }
+    }
+    return bits;
+  }
+
+  int get bitLength {
+    final bits = _extractDataBits();
+    if (bits.length < 8) return 0;
+    int len = 0;
+    for (int i = 0; i < 8; i++) {
+      len = (len << 1) | bits[i];
+    }
+    return len;
+  }
+
+  @override
+  String toViewableString() {
+    final bits = _extractDataBits();
+    if (bits.length >= 34 && bitLength == 26) {
+      int fc = 0;
+      for (int i = 9; i < 17; i++) {
+        fc = (fc << 1) | bits[i];
+      }
+      int cn = 0;
+      for (int i = 17; i < 33; i++) {
+        cn = (cn << 1) | bits[i];
+      }
+      return '26-bit FC: $fc, CN: $cn (${toString()})';
+    }
+    return toString();
+  }
+
+  AwidCard({
+    super.type = TagType.awid,
     required super.uid,
   });
 }

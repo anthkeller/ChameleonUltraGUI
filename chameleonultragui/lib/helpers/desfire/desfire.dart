@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:chameleonultragui/bridge/chameleon.dart';
+import 'package:chameleonultragui/helpers/definitions.dart';
 import 'package:chameleonultragui/helpers/general.dart';
 
 /// Raw ISO14443-A transceive callback matching [ChameleonCommunicator.send14ARaw].
@@ -279,6 +280,31 @@ class DesfireVersionInfo {
   }
 
   static int _bcdToInt(int b) => ((b >> 4) & 0x0F) * 10 + (b & 0x0F);
+
+  static int _intToBcd(int v) => (((v ~/ 10) % 10) << 4) | (v % 10);
+
+  Uint8List toRawBytes() => Uint8List.fromList([
+        hwVendor,
+        hwType,
+        hwSubType,
+        hwMajor,
+        hwMinor,
+        hwStorageCode,
+        hwProtocol,
+        swVendor,
+        swType,
+        swSubType,
+        swMajor,
+        swMinor,
+        swStorageCode,
+        swProtocol,
+        ...uid.take(7),
+        ...List.filled(uid.length < 7 ? 7 - uid.length : 0, 0),
+        ...batchNumber.take(5),
+        ...List.filled(batchNumber.length < 5 ? 5 - batchNumber.length : 0, 0),
+        _intToBcd(productionWeek),
+        _intToBcd(productionYear % 100),
+      ]);
 
   String get vendorName => hwVendor == 0x04
       ? 'NXP Semiconductors'
@@ -906,4 +932,59 @@ class DesfireReader {
       await session.close();
     }
   }
+}
+
+/// Uploads a scanned [DesfireCardDump] into the ChameleonUltra's on-chip
+/// `TAG_TYPE_DESFIRE` emulator slot (`1300`).
+Future<void> uploadDesfireDumpToSlot(
+  ChameleonCommunicator communicator,
+  int slot,
+  DesfireCardDump dump, {
+  String? slotName,
+}) async {
+  await communicator.setReaderDeviceMode(false);
+  await communicator.enableSlot(slot, TagFrequency.hf, true);
+  await communicator.activateSlot(slot);
+  await communicator.setSlotType(slot, TagType.desfire);
+  await communicator.setDefaultDataToSlot(slot, TagType.desfire);
+
+  // Set 7-byte UID + 106 kbps DESFire ATS
+  await communicator.setMf1AntiCollision(CardData(
+    uid: dump.version.uid,
+    atqa: Uint8List.fromList([0x44, 0x03]),
+    sak: 0x20,
+    ats: Uint8List.fromList([0x06, 0x75, 0x00, 0x81, 0x02, 0x80]),
+  ));
+
+  await communicator.desfireSetVersion(dump.version.toRawBytes());
+  await communicator.desfireClearData(
+    ks0: dump.masterKeySettings?.settingsByte ?? 0x0F,
+    ks1: dump.masterKeySettings?.maxKeyCountByte ?? 0x81,
+  );
+
+  for (final app in dump.applications.take(8)) {
+    await communicator.desfireAddApp(
+      app.aid,
+      ks0: app.keySettings?.settingsByte ?? 0x0F,
+      ks1: app.keySettings?.maxKeyCountByte ?? 0x81,
+    );
+    for (final file in app.files) {
+      final s = file.settings;
+      await communicator.desfireAddFile(
+        app.aid,
+        file.fileId,
+        s?.rawFileType ?? 0x00,
+        s?.rawCommMode ?? 0x00,
+        s?.accessRightsLow ?? 0xEE,
+        s?.accessRightsHigh ?? 0xEE,
+        value: file.value ?? 0,
+        data: file.data,
+      );
+    }
+  }
+
+  if (slotName != null && slotName.isNotEmpty) {
+    await communicator.setSlotTagName(slot, slotName, TagFrequency.hf);
+  }
+  await communicator.saveSlotData();
 }

@@ -214,6 +214,18 @@ class BaseT55XXCardHelper extends AbstractWriteHelper {
       await Future.delayed(const Duration(milliseconds: 500));
       var newCard = await communicator.readIndala();
       return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.fdxb) {
+      await communicator.writeFdxBToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readFdxB();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.awid) {
+      await communicator.writeAwidToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readAwid();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
     } else if (card.tag == TagType.idteck) {
       await communicator.writeIdteckToT55XX(hexToBytes(card.uid),
           hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);

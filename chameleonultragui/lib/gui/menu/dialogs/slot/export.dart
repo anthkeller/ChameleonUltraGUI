@@ -98,10 +98,28 @@ class SlotExportMenuState extends State<SlotExportMenu> {
           name: widget.names.lf,
           tag: widget.slotTypes.lf,
         );
+      } else if (widget.slotTypes.lf == TagType.fdxb) {
+        return CardSave(
+          uid: (await appState.communicator!.getFdxBEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.awid) {
+        return CardSave(
+          uid: (await appState.communicator!.getAwidEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
       }
     } else {
       if (widget.slotTypes.hf == TagType.hf14a4) {
         return readHf14a4SlotIdentity(appState.communicator!, widget.names.hf);
+      }
+      if (widget.slotTypes.hf == TagType.desfire) {
+        final card = await readHf14a4SlotIdentity(
+            appState.communicator!, widget.names.hf);
+        card.tag = TagType.desfire;
+        return card;
       }
 
       return await readHfDumpFromSlot(

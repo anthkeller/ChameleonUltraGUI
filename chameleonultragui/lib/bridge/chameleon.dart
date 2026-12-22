@@ -700,6 +700,26 @@ class ChameleonCommunicator {
     return PyramidCard.fromBytes(resp.data);
   }
 
+  Future<FdxBCard?> readFdxB() async {
+    var resp = await sendCmd(ChameleonCommand.scanFdxBTag);
+
+    if (resp == null || resp.data.isEmpty) {
+      return null;
+    }
+
+    return FdxBCard.fromBytes(resp.data);
+  }
+
+  Future<AwidCard?> readAwid() async {
+    var resp = await sendCmd(ChameleonCommand.scanAwidTag);
+
+    if (resp == null || resp.data.isEmpty) {
+      return null;
+    }
+
+    return AwidCard.fromBytes(resp.data);
+  }
+
   Future<void> setEM410XEmulatorID(Uint8List uid) async {
     await sendCmd(ChameleonCommand.setEM410XemulatorID, data: uid);
   }
@@ -738,6 +758,14 @@ class ChameleonCommunicator {
 
   Future<void> setPyramidEmulatorID(Uint8List uid) async {
     await sendCmd(ChameleonCommand.setPyramidEmulatorID, data: uid);
+  }
+
+  Future<void> setFdxBEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setFdxBEmulatorID, data: uid);
+  }
+
+  Future<void> setAwidEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setAwidEmulatorID, data: uid);
   }
 
   Future<void> writeEM410XtoT55XX(
@@ -911,6 +939,28 @@ class ChameleonCommunicator {
     }
 
     await sendCmd(ChameleonCommand.writeIndalaToT5577,
+        data: Uint8List.fromList([...uid, ...newKey, ...keys]));
+  }
+
+  Future<void> writeFdxBToT55XX(
+      Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) async {
+    List<int> keys = [];
+    keys.addAll(newKey);
+    for (var oldKey in oldKeys) {
+      keys.addAll(oldKey);
+    }
+    await sendCmd(ChameleonCommand.writeFdxBToT5577,
+        data: Uint8List.fromList([...uid, ...newKey, ...keys]));
+  }
+
+  Future<void> writeAwidToT55XX(
+      Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) async {
+    List<int> keys = [];
+    keys.addAll(newKey);
+    for (var oldKey in oldKeys) {
+      keys.addAll(oldKey);
+    }
+    await sendCmd(ChameleonCommand.writeAwidToT5577,
         data: Uint8List.fromList([...uid, ...newKey, ...keys]));
   }
 
@@ -1331,6 +1381,16 @@ class ChameleonCommunicator {
         (await sendCmd(ChameleonCommand.getPyramidEmulatorID))!.data);
   }
 
+  Future<FdxBCard> getFdxBEmulatorID() async {
+    return FdxBCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getFdxBEmulatorID))!.data);
+  }
+
+  Future<AwidCard> getAwidEmulatorID() async {
+    return AwidCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getAwidEmulatorID))!.data);
+  }
+
   Future<DeviceSettings> getDeviceSettings() async {
     var resp = (await sendCmd(ChameleonCommand.getDeviceSettings))!.data;
     if (resp.length < 13) {
@@ -1657,6 +1717,80 @@ class ChameleonCommunicator {
     return (await sendCmd(ChameleonCommand.hf14a4EmvScan,
             timeout: const Duration(seconds: 10)))!
         .data;
+  }
+
+  Future<Uint8List> desfireGetVersion() async {
+    return (await sendCmd(ChameleonCommand.desfireGetVersion))!.data;
+  }
+
+  Future<void> desfireSetVersion(Uint8List version) async {
+    if (version.length != 28) {
+      throw ArgumentError('DESFire version payload must be 28 bytes');
+    }
+    await sendCmd(ChameleonCommand.desfireSetVersion, data: version);
+  }
+
+  Future<void> desfireClearData({int ks0 = 0x0F, int ks1 = 0x81}) async {
+    await sendCmd(ChameleonCommand.desfireClearData,
+        data: Uint8List.fromList([ks0 & 0xFF, ks1 & 0xFF]));
+  }
+
+  Future<void> desfireAddApp(Uint8List aid,
+      {int ks0 = 0x0F, int ks1 = 0x81}) async {
+    if (aid.length != 3) {
+      throw ArgumentError('DESFire AID must be 3 bytes');
+    }
+    await sendCmd(ChameleonCommand.desfireAddApp,
+        data: Uint8List.fromList([...aid, ks0 & 0xFF, ks1 & 0xFF]));
+  }
+
+  Future<void> desfireAddFile(
+    Uint8List aid,
+    int fileId,
+    int fileType,
+    int commMode,
+    int arLow,
+    int arHigh, {
+    int value = 0,
+    Uint8List? data,
+  }) async {
+    if (aid.length != 3) {
+      throw ArgumentError('DESFire AID must be 3 bytes');
+    }
+    final bytes = data ?? Uint8List(0);
+    const int initialChunkMax = 200;
+    final firstLen =
+        bytes.length > initialChunkMax ? initialChunkMax : bytes.length;
+    await sendCmd(
+      ChameleonCommand.desfireAddFile,
+      data: Uint8List.fromList([
+        ...aid,
+        fileId & 0xFF,
+        fileType & 0xFF,
+        commMode & 0xFF,
+        arLow & 0xFF,
+        arHigh & 0xFF,
+        value & 0xFF,
+        (value >> 8) & 0xFF,
+        (value >> 16) & 0xFF,
+        (value >> 24) & 0xFF,
+        ...bytes.sublist(0, firstLen),
+      ]),
+    );
+
+    int offset = firstLen;
+    while (offset < bytes.length) {
+      final end = (offset + 200 < bytes.length) ? offset + 200 : bytes.length;
+      await sendCmd(
+        ChameleonCommand.desfireAppendFileData,
+        data: Uint8List.fromList([
+          ...aid,
+          fileId & 0xFF,
+          ...bytes.sublist(offset, end),
+        ]),
+      );
+      offset = end;
+    }
   }
 
   Future<bool> mf0GetMagicMode() async {

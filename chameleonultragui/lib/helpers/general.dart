@@ -160,6 +160,8 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "EM410X (64)";
   } else if (tag == TagType.em410XElectra) {
     return "EM410X Electra";
+  } else if (tag == TagType.fdxb) {
+    return "FDX-B (ISO 11784)";
   } else if (tag == TagType.hidProx) {
     return "HID Prox";
   } else if (tag == TagType.viking) {
@@ -174,6 +176,8 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "Farpointe Pyramid";
   } else if (tag == TagType.paradox) {
     return "Paradox";
+  } else if (tag == TagType.awid) {
+    return "AWID";
   } else if (tag == TagType.indala) {
     return "Indala";
   } else if (tag == TagType.idteck) {
@@ -196,6 +200,8 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "Ultralight EV1 (20)";
   } else if (tag == TagType.ultralight21) {
     return "Ultralight EV1 (41)";
+  } else if (tag == TagType.desfire) {
+    return "MIFARE DESFire";
   } else if (tag == TagType.hf14a4) {
     return "ISO14443-4 (T=CL)";
   } else {
@@ -458,6 +464,7 @@ List<TagType> getTagTypesByFrequency(TagFrequency frequency) {
       TagType.ultralightC,
       TagType.ultralight11,
       TagType.ultralight21,
+      TagType.desfire,
       TagType.hf14a4
     ];
   } else if (frequency == TagFrequency.lf) {
@@ -474,6 +481,8 @@ List<TagType> getTagTypesByFrequency(TagFrequency frequency) {
       TagType.ioProx,
       TagType.pyramid,
       TagType.paradox,
+      TagType.awid,
+      TagType.fdxb,
       TagType.indala,
       TagType.idteck
     ];
@@ -597,6 +606,14 @@ LFCard getLFCardFromUID(TagType type, String uid) {
     return ParadoxCard.fromUID(uid);
   }
 
+  if (type == TagType.awid) {
+    return AwidCard.fromUID(uid);
+  }
+
+  if (type == TagType.fdxb) {
+    return FdxBCard.fromUID(uid);
+  }
+
   if (type == TagType.indala) {
     return IndalaCard.fromUID(uid);
   }
@@ -627,6 +644,10 @@ int uidSizeForLfTag(TagType type) {
     return 16;
   } else if (type == TagType.paradox) {
     return 6;
+  } else if (type == TagType.awid) {
+    return 12;
+  } else if (type == TagType.fdxb) {
+    return 11;
   } else if (type == TagType.indala) {
     return 8;
   } else if (type == TagType.idteck) {

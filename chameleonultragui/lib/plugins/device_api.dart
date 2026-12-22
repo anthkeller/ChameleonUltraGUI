@@ -54,6 +54,8 @@ extension _DeviceMethods on PluginApi {
       'device.readParadox': (_) async => device.readParadox(),
       'device.readIndala': (_) async => device.readIndala(),
       'device.readPyramid': (_) async => device.readPyramid(),
+      'device.readFdxB': (_) async => device.readFdxB(),
+      'device.readAwid': (_) async => device.readAwid(),
       'device.getDeviceChipID': (a) async {
         return await device.getDeviceChipID();
       },
@@ -188,6 +190,14 @@ extension _DeviceMethods on PluginApi {
         await device.setPyramidEmulatorID(PluginApi.bytes(a[0]));
         return null;
       },
+      'device.setFdxBEmulatorID': (a) async {
+        await device.setFdxBEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setAwidEmulatorID': (a) async {
+        await device.setAwidEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
       'device.writeEM410XtoT55XX': (a) async {
         await device.writeEM410XtoT55XX(
           PluginApi.bytes(a[0]),
@@ -246,6 +256,22 @@ extension _DeviceMethods on PluginApi {
       },
       'device.writeIndalaToT55XX': (a) async {
         await device.writeIndalaToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeFdxBToT55XX': (a) async {
+        await device.writeFdxBToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeAwidToT55XX': (a) async {
+        await device.writeAwidToT55XX(
           PluginApi.bytes(a[0]),
           PluginApi.bytes(a[1]),
           PluginApi.list(a[2]).map(PluginApi.bytes).toList(),

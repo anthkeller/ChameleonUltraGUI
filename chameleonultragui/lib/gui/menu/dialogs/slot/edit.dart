@@ -146,8 +146,19 @@ class SlotEditMenuState extends State<SlotEditMenu> {
             await appState.communicator!.getPyramidEmulatorID();
         uidController.text = bytesToHexSpace(pyramidCard.uid);
       } catch (_) {}
+    } else if (selectedType! == TagType.fdxb) {
+      try {
+        FdxBCard fdxbCard = await appState.communicator!.getFdxBEmulatorID();
+        uidController.text = bytesToHexSpace(fdxbCard.uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.awid) {
+      try {
+        AwidCard awidCard = await appState.communicator!.getAwidEmulatorID();
+        uidController.text = bytesToHexSpace(awidCard.uid);
+      } catch (_) {}
     } else if (isMifareClassic(selectedType!) ||
         isMifareUltralight(selectedType!) ||
+        selectedType! == TagType.desfire ||
         selectedType! == TagType.hf14a4) {
       try {
         CardData data = await appState.communicator!.mf1GetAntiCollData();
@@ -273,8 +284,15 @@ class SlotEditMenuState extends State<SlotEditMenu> {
     } else if (selectedType! == TagType.pyramid) {
       await appState.communicator!.setPyramidEmulatorID(
           hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.fdxb) {
+      await appState.communicator!.setFdxBEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.awid) {
+      await appState.communicator!.setAwidEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
     } else if (isMifareClassic(selectedType!) ||
         isMifareUltralight(selectedType!) ||
+        selectedType! == TagType.desfire ||
         selectedType! == TagType.hf14a4) {
       var cardData = CardData(
           uid: hexToBytes(uidController.text),

@@ -5,6 +5,7 @@ import 'package:chameleonultragui/gui/menu/tools/dictionary_download.dart';
 import 'package:chameleonultragui/gui/menu/tools/hf_sniffing.dart';
 import 'package:chameleonultragui/gui/menu/tools/gen4.dart';
 import 'package:chameleonultragui/gui/menu/tools/lf_sniffing.dart';
+import 'package:chameleonultragui/gui/menu/tools/mifare_plus_reader.dart';
 import 'package:chameleonultragui/gui/menu/tools/t55xx_password_cleaner.dart';
 import 'package:chameleonultragui/main.dart';
 import 'package:chameleonultragui/gui/menu/tools/mifare_value_blocks.dart';
@@ -90,9 +91,17 @@ class ToolsPageState extends State<ToolsPage> {
       ToolItem(
         name: 'MIFARE DESFire Reader',
         description:
-            'Inspect DESFire / EV1 / EV2 / EV3 version, applications, and readable files',
+            'Inspect DESFire / EV1 / EV2 / EV3 version, applications, readable files, and emulate in slot',
         icon: Icons.credit_card,
         onPressed: const DesfireReaderMenu(),
+        isDeviceRequired: true,
+      ),
+      ToolItem(
+        name: 'MIFARE Plus Reader',
+        description:
+            'Identify MIFARE Plus S / X / SE / EV1 / EV2 variant, memory size, and Security Level (SL0–SL3)',
+        icon: Icons.security,
+        onPressed: const MifarePlusReaderMenu(),
         isDeviceRequired: true,
       ),
       ToolItem(

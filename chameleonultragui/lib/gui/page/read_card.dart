@@ -139,6 +139,12 @@ class ReadCardPageState extends State<ReadCardPage> {
     try {
       card ??= await appState.communicator!.readPyramid();
     } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readFdxB();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readAwid();
+    } catch (_) {}
 
 
     if (card != null) {

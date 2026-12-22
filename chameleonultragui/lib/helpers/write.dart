@@ -70,6 +70,8 @@ abstract class AbstractWriteHelper {
         type == TagType.ioProx ||
         type == TagType.paradox ||
         type == TagType.indala ||
+        type == TagType.fdxb ||
+        type == TagType.awid ||
         type == TagType.idteck) {
       return BaseT55XXCardHelper(appState.communicator!);
     }
