@@ -43,10 +43,14 @@ jobs:
                       }
                   }
               }
-              repos.addFirst(repos.maven {
-                  name = 'GoogleMavenCentralMirror'
-                  url = 'https://maven-central.storage-download.googleapis.com/maven2'
-              })
+              if (repos.findByName('GoogleMavenCentralMirror') == null) {
+                  def mirror = repos.maven {
+                      name = 'GoogleMavenCentralMirror'
+                      url = 'https://maven-central.storage-download.googleapis.com/maven2'
+                  }
+                  repos.remove(mirror)
+                  repos.addFirst(mirror)
+              }
           }
           allprojects {
               patchRepos(buildscript.repositories)
