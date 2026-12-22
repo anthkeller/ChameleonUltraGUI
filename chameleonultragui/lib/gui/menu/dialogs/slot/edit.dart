@@ -156,8 +156,44 @@ class SlotEditMenuState extends State<SlotEditMenu> {
         AwidCard awidCard = await appState.communicator!.getAwidEmulatorID();
         uidController.text = bytesToHexSpace(awidCard.uid);
       } catch (_) {}
+    } else if (selectedType! == TagType.securakey) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getSecuraKeyEmulatorID()).uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.gallagher) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getGallagherEmulatorID()).uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.presco) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getPrescoEmulatorID()).uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.visa2000) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getVisa2000EmulatorID()).uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.noralsy) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getNoralsyEmulatorID()).uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.keri) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getKeriEmulatorID()).uid);
+      } catch (_) {}
+    } else if (selectedType! == TagType.nexwatch) {
+      try {
+        uidController.text = bytesToHexSpace(
+            (await appState.communicator!.getNexWatchEmulatorID()).uid);
+      } catch (_) {}
     } else if (isMifareClassic(selectedType!) ||
         isMifareUltralight(selectedType!) ||
+        selectedType! == TagType.mifarePlus ||
         selectedType! == TagType.desfire ||
         selectedType! == TagType.hf14a4) {
       try {
@@ -290,8 +326,30 @@ class SlotEditMenuState extends State<SlotEditMenu> {
     } else if (selectedType! == TagType.awid) {
       await appState.communicator!.setAwidEmulatorID(
           hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.securakey) {
+      await appState.communicator!.setSecuraKeyEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.gallagher) {
+      await appState.communicator!.setGallagherEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.presco) {
+      await appState.communicator!.setPrescoEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.visa2000) {
+      await appState.communicator!.setVisa2000EmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.noralsy) {
+      await appState.communicator!.setNoralsyEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.keri) {
+      await appState.communicator!.setKeriEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
+    } else if (selectedType! == TagType.nexwatch) {
+      await appState.communicator!.setNexWatchEmulatorID(
+          hexToBytes(uidController.text.replaceAll(' ', '')));
     } else if (isMifareClassic(selectedType!) ||
         isMifareUltralight(selectedType!) ||
+        selectedType! == TagType.mifarePlus ||
         selectedType! == TagType.desfire ||
         selectedType! == TagType.hf14a4) {
       var cardData = CardData(

@@ -129,6 +129,20 @@ enum ChameleonCommand {
   writeIndalaToT5577(3027),
   scanAwidTag(3037),
   writeAwidToT5577(3038),
+  scanSecuraKeyTag(3039),
+  writeSecuraKeyToT5577(3040),
+  scanGallagherTag(3041),
+  writeGallagherToT5577(3042),
+  scanPrescoTag(3043),
+  writePrescoToT5577(3044),
+  scanVisa2000Tag(3045),
+  writeVisa2000ToT5577(3046),
+  scanNoralsyTag(3047),
+  writeNoralsyToT5577(3048),
+  scanKeriTag(3049),
+  writeKeriToT5577(3050),
+  scanNexWatchTag(3051),
+  writeNexWatchToT5577(3052),
   lfSniff(3031),
 
   mf1LoadBlockData(4000),
@@ -180,6 +194,11 @@ enum ChameleonCommand {
   desfireAddApp(4050),
   desfireAddFile(4051),
   desfireAppendFileData(4052),
+  mfPlusGetConfig(4053),
+  mfPlusSetConfig(4054),
+  mfPlusSetKey(4055),
+  mfPlusSetBlocks(4056),
+  mfPlusGetBlocks(4057),
 
   // read slot info
   mf1GetBlockData(4008),
@@ -220,7 +239,28 @@ enum ChameleonCommand {
   getFdxBEmulatorID(5021),
 
   setAwidEmulatorID(5022),
-  getAwidEmulatorID(5023);
+  getAwidEmulatorID(5023),
+
+  setSecuraKeyEmulatorID(5024),
+  getSecuraKeyEmulatorID(5025),
+
+  setGallagherEmulatorID(5026),
+  getGallagherEmulatorID(5027),
+
+  setPrescoEmulatorID(5028),
+  getPrescoEmulatorID(5029),
+
+  setVisa2000EmulatorID(5030),
+  getVisa2000EmulatorID(5031),
+
+  setNoralsyEmulatorID(5032),
+  getNoralsyEmulatorID(5033),
+
+  setKeriEmulatorID(5034),
+  getKeriEmulatorID(5035),
+
+  setNexWatchEmulatorID(5036),
+  getNexWatchEmulatorID(5037);
 
   const ChameleonCommand(this.value);
   final int value;
@@ -234,8 +274,13 @@ enum TagType {
   em410X64(103),
   em410XElectra(104),
   fdxb(110),
+  securakey(120),
+  gallagher(130),
   pac(150),
+  presco(155),
+  visa2000(160),
   viking(170),
+  noralsy(175),
   jablotron(180),
   hidProx(200),
   ioProx(201),
@@ -243,6 +288,8 @@ enum TagType {
   paradox(203),
   awid(204),
   indala(300),
+  keri(305),
+  nexwatch(308),
   idteck(310),
   mifareMini(1000),
   mifare1K(1001),
@@ -257,6 +304,7 @@ enum TagType {
   ultralightC(1104),
   ultralight11(1105),
   ultralight21(1106),
+  mifarePlus(1200),
   desfire(1300),
   hf14a4(3000);
 
@@ -941,6 +989,164 @@ class AwidCard extends LFCard {
 
   AwidCard({
     super.type = TagType.awid,
+    required super.uid,
+  });
+}
+
+class SecuraKeyCard extends LFCard {
+  factory SecuraKeyCard.fromBytes(Uint8List bytes) =>
+      SecuraKeyCard(uid: bytes);
+  factory SecuraKeyCard.fromUID(String uid) =>
+      SecuraKeyCard.fromBytes(hexToBytes(uid));
+
+  bool get hasValidPreamble =>
+      uid.length == 12 && uid[0] == 0x7F && (uid[1] & 0xC0) == 0xC0;
+
+  @override
+  String toViewableString() => toString();
+
+  SecuraKeyCard({
+    super.type = TagType.securakey,
+    required super.uid,
+  });
+}
+
+class GallagherCard extends LFCard {
+  factory GallagherCard.fromBytes(Uint8List bytes) =>
+      GallagherCard(uid: bytes);
+  factory GallagherCard.fromUID(String uid) =>
+      GallagherCard.fromBytes(hexToBytes(uid));
+
+  bool get hasValidPreamble =>
+      uid.length == 12 && uid[0] == 0x7F && uid[1] == 0xEA;
+
+  @override
+  String toViewableString() => toString();
+
+  GallagherCard({
+    super.type = TagType.gallagher,
+    required super.uid,
+  });
+}
+
+class PrescoCard extends LFCard {
+  factory PrescoCard.fromBytes(Uint8List bytes) => PrescoCard(uid: bytes);
+  factory PrescoCard.fromUID(String uid) =>
+      PrescoCard.fromBytes(hexToBytes(uid));
+
+  bool get hasValidPreamble =>
+      uid.length == 16 &&
+      uid[0] == 0x10 &&
+      uid[1] == 0xD0 &&
+      uid[2] == 0x00 &&
+      uid[3] == 0x00;
+
+  @override
+  String toViewableString() => toString();
+
+  PrescoCard({
+    super.type = TagType.presco,
+    required super.uid,
+  });
+}
+
+class Visa2000Card extends LFCard {
+  factory Visa2000Card.fromBytes(Uint8List bytes) => Visa2000Card(uid: bytes);
+  factory Visa2000Card.fromUID(String uid) =>
+      Visa2000Card.fromBytes(hexToBytes(uid));
+
+  bool get hasValidHeader =>
+      uid.length == 12 &&
+      uid[0] == 0x56 &&
+      uid[1] == 0x49 &&
+      uid[2] == 0x53 &&
+      uid[3] == 0x32;
+
+  int get cardId => uid.length >= 8
+      ? (uid[4] << 24) | (uid[5] << 16) | (uid[6] << 8) | uid[7]
+      : 0;
+
+  bool get hasValidChecksum =>
+      uid.length >= 9 && uid[8] == (uid[4] ^ uid[5] ^ uid[6] ^ uid[7]);
+
+  @override
+  String toViewableString() {
+    if (hasValidHeader && hasValidChecksum) {
+      return 'ID: $cardId (${toString()})';
+    }
+    return toString();
+  }
+
+  Visa2000Card({
+    super.type = TagType.visa2000,
+    required super.uid,
+  });
+}
+
+class NoralsyCard extends LFCard {
+  factory NoralsyCard.fromBytes(Uint8List bytes) => NoralsyCard(uid: bytes);
+  factory NoralsyCard.fromUID(String uid) =>
+      NoralsyCard.fromBytes(hexToBytes(uid));
+
+  bool get hasValidHeader =>
+      uid.length == 12 && uid[0] == 0xBB && uid[1] == 0x02;
+
+  @override
+  String toViewableString() => toString();
+
+  NoralsyCard({
+    super.type = TagType.noralsy,
+    required super.uid,
+  });
+}
+
+class KeriCard extends LFCard {
+  factory KeriCard.fromBytes(Uint8List bytes) => KeriCard(uid: bytes);
+  factory KeriCard.fromUID(String uid) => KeriCard.fromBytes(hexToBytes(uid));
+
+  bool get hasValidPreamble =>
+      uid.length == 8 &&
+      uid[0] == 0xE0 &&
+      uid[1] == 0x00 &&
+      uid[2] == 0x00 &&
+      uid[3] == 0x00 &&
+      (uid[4] & 0x80) == 0x80;
+
+  int get internalId => uid.length == 8
+      ? ((uid[4] & 0x7F) << 24) | (uid[5] << 16) | (uid[6] << 8) | uid[7]
+      : 0;
+
+  @override
+  String toViewableString() {
+    if (hasValidPreamble) {
+      return 'Keri ID: $internalId (${toString()})';
+    }
+    return toString();
+  }
+
+  KeriCard({
+    super.type = TagType.keri,
+    required super.uid,
+  });
+}
+
+class NexWatchCard extends LFCard {
+  factory NexWatchCard.fromBytes(Uint8List bytes) => NexWatchCard(uid: bytes);
+  factory NexWatchCard.fromUID(String uid) =>
+      NexWatchCard.fromBytes(hexToBytes(uid));
+
+  bool get hasValidHeader =>
+      uid.length == 12 &&
+      uid[0] == 0x56 &&
+      uid[1] == 0x00 &&
+      uid[2] == 0x00 &&
+      uid[3] == 0x00;
+
+  @override
+  String toViewableString() => toString();
+
+  NexWatchCard({
+    super.type = TagType.nexwatch,
     required super.uid,
   });
 }

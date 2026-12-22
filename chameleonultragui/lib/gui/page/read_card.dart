@@ -145,6 +145,27 @@ class ReadCardPageState extends State<ReadCardPage> {
     try {
       card ??= await appState.communicator!.readAwid();
     } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readSecuraKey();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readGallagher();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readPresco();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readVisa2000();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readNoralsy();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readKeri();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readNexWatch();
+    } catch (_) {}
 
 
     if (card != null) {

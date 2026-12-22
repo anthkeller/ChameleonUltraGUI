@@ -56,6 +56,13 @@ extension _DeviceMethods on PluginApi {
       'device.readPyramid': (_) async => device.readPyramid(),
       'device.readFdxB': (_) async => device.readFdxB(),
       'device.readAwid': (_) async => device.readAwid(),
+      'device.readSecuraKey': (_) async => device.readSecuraKey(),
+      'device.readGallagher': (_) async => device.readGallagher(),
+      'device.readPresco': (_) async => device.readPresco(),
+      'device.readVisa2000': (_) async => device.readVisa2000(),
+      'device.readNoralsy': (_) async => device.readNoralsy(),
+      'device.readKeri': (_) async => device.readKeri(),
+      'device.readNexWatch': (_) async => device.readNexWatch(),
       'device.getDeviceChipID': (a) async {
         return await device.getDeviceChipID();
       },
@@ -198,6 +205,34 @@ extension _DeviceMethods on PluginApi {
         await device.setAwidEmulatorID(PluginApi.bytes(a[0]));
         return null;
       },
+      'device.setSecuraKeyEmulatorID': (a) async {
+        await device.setSecuraKeyEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setGallagherEmulatorID': (a) async {
+        await device.setGallagherEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setPrescoEmulatorID': (a) async {
+        await device.setPrescoEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setVisa2000EmulatorID': (a) async {
+        await device.setVisa2000EmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setNoralsyEmulatorID': (a) async {
+        await device.setNoralsyEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setKeriEmulatorID': (a) async {
+        await device.setKeriEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setNexWatchEmulatorID': (a) async {
+        await device.setNexWatchEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
       'device.writeEM410XtoT55XX': (a) async {
         await device.writeEM410XtoT55XX(
           PluginApi.bytes(a[0]),
@@ -272,6 +307,62 @@ extension _DeviceMethods on PluginApi {
       },
       'device.writeAwidToT55XX': (a) async {
         await device.writeAwidToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeSecuraKeyToT55XX': (a) async {
+        await device.writeSecuraKeyToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeGallagherToT55XX': (a) async {
+        await device.writeGallagherToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writePrescoToT55XX': (a) async {
+        await device.writePrescoToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeVisa2000ToT55XX': (a) async {
+        await device.writeVisa2000ToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeNoralsyToT55XX': (a) async {
+        await device.writeNoralsyToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeKeriToT55XX': (a) async {
+        await device.writeKeriToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeNexWatchToT55XX': (a) async {
+        await device.writeNexWatchToT55XX(
           PluginApi.bytes(a[0]),
           PluginApi.bytes(a[1]),
           PluginApi.list(a[2]).map(PluginApi.bytes).toList(),

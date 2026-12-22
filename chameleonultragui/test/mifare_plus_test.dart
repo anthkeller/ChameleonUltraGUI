@@ -126,5 +126,14 @@ void main() {
       expect(info.securityLevel, MifarePlusSecurityLevel.sl3);
       expect(info.versionInfo, isNotNull);
     });
+
+    test('TagType.mifarePlus and host command IDs match firmware', () {
+      expect(TagType.mifarePlus.value, 1200);
+      expect(ChameleonCommand.mfPlusGetConfig.value, 4053);
+      expect(ChameleonCommand.mfPlusSetConfig.value, 4054);
+      expect(ChameleonCommand.mfPlusSetKey.value, 4055);
+      expect(ChameleonCommand.mfPlusSetBlocks.value, 4056);
+      expect(ChameleonCommand.mfPlusGetBlocks.value, 4057);
+    });
   });
 }

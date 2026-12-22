@@ -226,6 +226,48 @@ class BaseT55XXCardHelper extends AbstractWriteHelper {
       await Future.delayed(const Duration(milliseconds: 500));
       var newCard = await communicator.readAwid();
       return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.securakey) {
+      await communicator.writeSecuraKeyToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readSecuraKey();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.gallagher) {
+      await communicator.writeGallagherToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readGallagher();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.presco) {
+      await communicator.writePrescoToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readPresco();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.visa2000) {
+      await communicator.writeVisa2000ToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readVisa2000();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.noralsy) {
+      await communicator.writeNoralsyToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readNoralsy();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.keri) {
+      await communicator.writeKeriToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readKeri();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
+    } else if (card.tag == TagType.nexwatch) {
+      await communicator.writeNexWatchToT55XX(hexToBytes(card.uid),
+          hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);
+      await Future.delayed(const Duration(milliseconds: 500));
+      var newCard = await communicator.readNexWatch();
+      return newCard?.toString() == bytesToHexSpace(hexToBytes(card.uid));
     } else if (card.tag == TagType.idteck) {
       await communicator.writeIdteckToT55XX(hexToBytes(card.uid),
           hexToBytes(newKey), [hexToBytes(currentKey), Uint8List(4)]);

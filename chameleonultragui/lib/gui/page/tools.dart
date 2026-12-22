@@ -2,6 +2,7 @@ import 'package:chameleonultragui/gui/menu/tools/t55xx_block_editor.dart';
 import 'package:chameleonultragui/generated/i18n/app_localizations.dart';
 import 'package:chameleonultragui/gui/menu/tools/desfire_reader.dart';
 import 'package:chameleonultragui/gui/menu/tools/dictionary_download.dart';
+import 'package:chameleonultragui/gui/menu/tools/em4x05_reader.dart';
 import 'package:chameleonultragui/gui/menu/tools/hf_sniffing.dart';
 import 'package:chameleonultragui/gui/menu/tools/gen4.dart';
 import 'package:chameleonultragui/gui/menu/tools/lf_sniffing.dart';
@@ -99,9 +100,17 @@ class ToolsPageState extends State<ToolsPage> {
       ToolItem(
         name: 'MIFARE Plus Reader',
         description:
-            'Identify MIFARE Plus S / X / SE / EV1 / EV2 variant, memory size, and Security Level (SL0–SL3)',
+            'Identify MIFARE Plus S / X / SE / EV1 / EV2 variant, memory size, Security Level (SL0–SL3), and emulate in slot',
         icon: Icons.security,
         onPressed: const MifarePlusReaderMenu(),
+        isDeviceRequired: true,
+      ),
+      ToolItem(
+        name: 'EM4x05 / EM4305 Reader',
+        description:
+            'Scan 125 kHz EM4205, EM4305, and EM4x69 transponders and decode their UID and configuration word',
+        icon: Icons.sensors,
+        onPressed: const Em4x05ReaderMenu(),
         isDeviceRequired: true,
       ),
       ToolItem(

@@ -110,15 +110,62 @@ class SlotExportMenuState extends State<SlotExportMenu> {
           name: widget.names.lf,
           tag: widget.slotTypes.lf,
         );
+      } else if (widget.slotTypes.lf == TagType.securakey) {
+        return CardSave(
+          uid: (await appState.communicator!.getSecuraKeyEmulatorID())
+              .toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.gallagher) {
+        return CardSave(
+          uid: (await appState.communicator!.getGallagherEmulatorID())
+              .toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.presco) {
+        return CardSave(
+          uid: (await appState.communicator!.getPrescoEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.visa2000) {
+        return CardSave(
+          uid:
+              (await appState.communicator!.getVisa2000EmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.noralsy) {
+        return CardSave(
+          uid: (await appState.communicator!.getNoralsyEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.keri) {
+        return CardSave(
+          uid: (await appState.communicator!.getKeriEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.nexwatch) {
+        return CardSave(
+          uid:
+              (await appState.communicator!.getNexWatchEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
       }
     } else {
       if (widget.slotTypes.hf == TagType.hf14a4) {
         return readHf14a4SlotIdentity(appState.communicator!, widget.names.hf);
       }
-      if (widget.slotTypes.hf == TagType.desfire) {
+      if (widget.slotTypes.hf == TagType.desfire ||
+          widget.slotTypes.hf == TagType.mifarePlus) {
         final card = await readHf14a4SlotIdentity(
             appState.communicator!, widget.names.hf);
-        card.tag = TagType.desfire;
+        card.tag = widget.slotTypes.hf;
         return card;
       }
 

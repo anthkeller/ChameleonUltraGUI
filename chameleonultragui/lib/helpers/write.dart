@@ -72,6 +72,13 @@ abstract class AbstractWriteHelper {
         type == TagType.indala ||
         type == TagType.fdxb ||
         type == TagType.awid ||
+        type == TagType.securakey ||
+        type == TagType.gallagher ||
+        type == TagType.presco ||
+        type == TagType.visa2000 ||
+        type == TagType.noralsy ||
+        type == TagType.keri ||
+        type == TagType.nexwatch ||
         type == TagType.idteck) {
       return BaseT55XXCardHelper(appState.communicator!);
     }

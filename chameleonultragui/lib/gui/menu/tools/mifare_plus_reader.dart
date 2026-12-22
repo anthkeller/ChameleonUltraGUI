@@ -19,8 +19,52 @@ class MifarePlusReaderMenu extends StatefulWidget {
 class _MifarePlusReaderMenuState extends State<MifarePlusReaderMenu> {
   MifarePlusCardInfo? _info;
   bool _scanning = false;
+  bool _emulating = false;
   String _status = '';
   String _error = '';
+
+  Future<void> _emulateInActiveSlot() async {
+    final info = _info;
+    if (info == null) return;
+    final appState = context.read<ChameleonGUIState>();
+    final communicator = appState.communicator;
+    if (communicator == null) {
+      setState(() {
+        _error = 'No device connected';
+      });
+      return;
+    }
+
+    setState(() {
+      _emulating = true;
+      _error = '';
+      _status = 'Configuring MIFARE Plus slot...';
+    });
+
+    try {
+      final slot = await communicator.getActiveSlot();
+      await uploadMifarePlusToSlot(
+        communicator,
+        slot,
+        info,
+        slotName: info.variant,
+      );
+      if (mounted) {
+        setState(() {
+          _emulating = false;
+          _status = 'Emulating ${info.variant} in slot ${slot + 1}';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _emulating = false;
+          _status = '';
+          _error = e.toString();
+        });
+      }
+    }
+  }
 
   Future<void> _scanCard() async {
     final appState = context.read<ChameleonGUIState>();
@@ -161,7 +205,7 @@ class _MifarePlusReaderMenuState extends State<MifarePlusReaderMenu> {
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
-                onPressed: _scanning ? null : _scanCard,
+                onPressed: (_scanning || _emulating) ? null : _scanCard,
                 icon: _scanning
                     ? const SizedBox(
                         width: 16,
@@ -173,6 +217,32 @@ class _MifarePlusReaderMenuState extends State<MifarePlusReaderMenu> {
                     ? (_status.isEmpty ? 'Scanning...' : _status)
                     : 'Scan MIFARE Plus Card'),
               ),
+              if (_info != null) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed:
+                      (_scanning || _emulating) ? null : _emulateInActiveSlot,
+                  icon: _emulating
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.sim_card),
+                  label: Text(_emulating
+                      ? 'Uploading to Slot...'
+                      : 'Emulate in Active Slot'),
+                ),
+              ],
+              if (!_scanning && !_emulating && _status.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _status,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w500),
+                ),
+              ],
               if (_error.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(

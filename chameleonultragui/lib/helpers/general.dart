@@ -162,10 +162,20 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "EM410X Electra";
   } else if (tag == TagType.fdxb) {
     return "FDX-B (ISO 11784)";
+  } else if (tag == TagType.securakey) {
+    return "SecuraKey";
+  } else if (tag == TagType.gallagher) {
+    return "Gallagher";
   } else if (tag == TagType.hidProx) {
     return "HID Prox";
   } else if (tag == TagType.viking) {
     return "Viking";
+  } else if (tag == TagType.presco) {
+    return "Presco";
+  } else if (tag == TagType.visa2000) {
+    return "Visa2000";
+  } else if (tag == TagType.noralsy) {
+    return "Noralsy";
   } else if (tag == TagType.jablotron) {
     return "Jablotron";
   } else if (tag == TagType.pac) {
@@ -180,6 +190,10 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "AWID";
   } else if (tag == TagType.indala) {
     return "Indala";
+  } else if (tag == TagType.keri) {
+    return "Keri";
+  } else if (tag == TagType.nexwatch) {
+    return "NexWatch";
   } else if (tag == TagType.idteck) {
     return "IDTECK";
   } else if (tag == TagType.ntag210) {
@@ -200,6 +214,8 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "Ultralight EV1 (20)";
   } else if (tag == TagType.ultralight21) {
     return "Ultralight EV1 (41)";
+  } else if (tag == TagType.mifarePlus) {
+    return "MIFARE Plus";
   } else if (tag == TagType.desfire) {
     return "MIFARE DESFire";
   } else if (tag == TagType.hf14a4) {
@@ -464,6 +480,7 @@ List<TagType> getTagTypesByFrequency(TagFrequency frequency) {
       TagType.ultralightC,
       TagType.ultralight11,
       TagType.ultralight21,
+      TagType.mifarePlus,
       TagType.desfire,
       TagType.hf14a4
     ];
@@ -483,7 +500,14 @@ List<TagType> getTagTypesByFrequency(TagFrequency frequency) {
       TagType.paradox,
       TagType.awid,
       TagType.fdxb,
+      TagType.securakey,
+      TagType.gallagher,
+      TagType.presco,
+      TagType.visa2000,
+      TagType.noralsy,
       TagType.indala,
+      TagType.keri,
+      TagType.nexwatch,
       TagType.idteck
     ];
   }
@@ -614,8 +638,36 @@ LFCard getLFCardFromUID(TagType type, String uid) {
     return FdxBCard.fromUID(uid);
   }
 
+  if (type == TagType.securakey) {
+    return SecuraKeyCard.fromUID(uid);
+  }
+
+  if (type == TagType.gallagher) {
+    return GallagherCard.fromUID(uid);
+  }
+
+  if (type == TagType.presco) {
+    return PrescoCard.fromUID(uid);
+  }
+
+  if (type == TagType.visa2000) {
+    return Visa2000Card.fromUID(uid);
+  }
+
+  if (type == TagType.noralsy) {
+    return NoralsyCard.fromUID(uid);
+  }
+
   if (type == TagType.indala) {
     return IndalaCard.fromUID(uid);
+  }
+
+  if (type == TagType.keri) {
+    return KeriCard.fromUID(uid);
+  }
+
+  if (type == TagType.nexwatch) {
+    return NexWatchCard.fromUID(uid);
   }
 
   if (type == TagType.idteck) {
@@ -648,8 +700,22 @@ int uidSizeForLfTag(TagType type) {
     return 12;
   } else if (type == TagType.fdxb) {
     return 11;
+  } else if (type == TagType.securakey) {
+    return 12;
+  } else if (type == TagType.gallagher) {
+    return 12;
+  } else if (type == TagType.presco) {
+    return 16;
+  } else if (type == TagType.visa2000) {
+    return 12;
+  } else if (type == TagType.noralsy) {
+    return 12;
   } else if (type == TagType.indala) {
     return 8;
+  } else if (type == TagType.keri) {
+    return 8;
+  } else if (type == TagType.nexwatch) {
+    return 12;
   } else if (type == TagType.idteck) {
     return 8;
   }

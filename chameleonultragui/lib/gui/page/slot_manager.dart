@@ -150,7 +150,9 @@ class SlotManagerPageState extends State<SlotManagerPage> {
       await appState.communicator!.saveSlotData();
       appState.changesMade();
       refreshSlot();
-    } else if (card.tag == TagType.hf14a4 || card.tag == TagType.desfire) {
+    } else if (card.tag == TagType.hf14a4 ||
+        card.tag == TagType.desfire ||
+        card.tag == TagType.mifarePlus) {
       close(context, card.name);
       setUploadState(0);
       await appState.communicator!.setReaderDeviceMode(false);
@@ -349,7 +351,14 @@ class SlotManagerPageState extends State<SlotManagerPage> {
       await appState.communicator!.saveSlotData();
       appState.changesMade();
       refreshSlot();
-    } else if (card.tag == TagType.awid) {
+    } else if (card.tag == TagType.awid ||
+        card.tag == TagType.securakey ||
+        card.tag == TagType.gallagher ||
+        card.tag == TagType.presco ||
+        card.tag == TagType.visa2000 ||
+        card.tag == TagType.noralsy ||
+        card.tag == TagType.keri ||
+        card.tag == TagType.nexwatch) {
       close(context, card.name);
       await appState.communicator!.setReaderDeviceMode(false);
       await appState.communicator!
@@ -357,7 +366,24 @@ class SlotManagerPageState extends State<SlotManagerPage> {
       await appState.communicator!.activateSlot(gridPosition);
       await appState.communicator!.setSlotType(gridPosition, card.tag);
       await appState.communicator!.setDefaultDataToSlot(gridPosition, card.tag);
-      await appState.communicator!.setAwidEmulatorID(hexToBytes(card.uid));
+      final uidBytes = hexToBytes(card.uid);
+      if (card.tag == TagType.awid) {
+        await appState.communicator!.setAwidEmulatorID(uidBytes);
+      } else if (card.tag == TagType.securakey) {
+        await appState.communicator!.setSecuraKeyEmulatorID(uidBytes);
+      } else if (card.tag == TagType.gallagher) {
+        await appState.communicator!.setGallagherEmulatorID(uidBytes);
+      } else if (card.tag == TagType.presco) {
+        await appState.communicator!.setPrescoEmulatorID(uidBytes);
+      } else if (card.tag == TagType.visa2000) {
+        await appState.communicator!.setVisa2000EmulatorID(uidBytes);
+      } else if (card.tag == TagType.noralsy) {
+        await appState.communicator!.setNoralsyEmulatorID(uidBytes);
+      } else if (card.tag == TagType.keri) {
+        await appState.communicator!.setKeriEmulatorID(uidBytes);
+      } else if (card.tag == TagType.nexwatch) {
+        await appState.communicator!.setNexWatchEmulatorID(uidBytes);
+      }
       await appState.communicator!.setSlotTagName(
           gridPosition,
           (card.name.isEmpty) ? localizations.no_name : card.name,

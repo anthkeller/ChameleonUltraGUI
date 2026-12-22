@@ -720,6 +720,48 @@ class ChameleonCommunicator {
     return AwidCard.fromBytes(resp.data);
   }
 
+  Future<SecuraKeyCard?> readSecuraKey() async {
+    var resp = await sendCmd(ChameleonCommand.scanSecuraKeyTag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return SecuraKeyCard.fromBytes(resp.data);
+  }
+
+  Future<GallagherCard?> readGallagher() async {
+    var resp = await sendCmd(ChameleonCommand.scanGallagherTag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return GallagherCard.fromBytes(resp.data);
+  }
+
+  Future<PrescoCard?> readPresco() async {
+    var resp = await sendCmd(ChameleonCommand.scanPrescoTag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return PrescoCard.fromBytes(resp.data);
+  }
+
+  Future<Visa2000Card?> readVisa2000() async {
+    var resp = await sendCmd(ChameleonCommand.scanVisa2000Tag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return Visa2000Card.fromBytes(resp.data);
+  }
+
+  Future<NoralsyCard?> readNoralsy() async {
+    var resp = await sendCmd(ChameleonCommand.scanNoralsyTag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return NoralsyCard.fromBytes(resp.data);
+  }
+
+  Future<KeriCard?> readKeri() async {
+    var resp = await sendCmd(ChameleonCommand.scanKeriTag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return KeriCard.fromBytes(resp.data);
+  }
+
+  Future<NexWatchCard?> readNexWatch() async {
+    var resp = await sendCmd(ChameleonCommand.scanNexWatchTag);
+    if (resp == null || resp.data.isEmpty) return null;
+    return NexWatchCard.fromBytes(resp.data);
+  }
+
   Future<void> setEM410XEmulatorID(Uint8List uid) async {
     await sendCmd(ChameleonCommand.setEM410XemulatorID, data: uid);
   }
@@ -766,6 +808,34 @@ class ChameleonCommunicator {
 
   Future<void> setAwidEmulatorID(Uint8List uid) async {
     await sendCmd(ChameleonCommand.setAwidEmulatorID, data: uid);
+  }
+
+  Future<void> setSecuraKeyEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setSecuraKeyEmulatorID, data: uid);
+  }
+
+  Future<void> setGallagherEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setGallagherEmulatorID, data: uid);
+  }
+
+  Future<void> setPrescoEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setPrescoEmulatorID, data: uid);
+  }
+
+  Future<void> setVisa2000EmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setVisa2000EmulatorID, data: uid);
+  }
+
+  Future<void> setNoralsyEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setNoralsyEmulatorID, data: uid);
+  }
+
+  Future<void> setKeriEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setKeriEmulatorID, data: uid);
+  }
+
+  Future<void> setNexWatchEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setNexWatchEmulatorID, data: uid);
   }
 
   Future<void> writeEM410XtoT55XX(
@@ -963,6 +1033,50 @@ class ChameleonCommunicator {
     await sendCmd(ChameleonCommand.writeAwidToT5577,
         data: Uint8List.fromList([...uid, ...newKey, ...keys]));
   }
+
+  Future<void> _writeLfToT55XX(ChameleonCommand cmd, Uint8List uid,
+      Uint8List newKey, List<Uint8List> oldKeys) async {
+    List<int> keys = [];
+    keys.addAll(newKey);
+    for (var oldKey in oldKeys) {
+      keys.addAll(oldKey);
+    }
+    await sendCmd(cmd, data: Uint8List.fromList([...uid, ...newKey, ...keys]));
+  }
+
+  Future<void> writeSecuraKeyToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(
+          ChameleonCommand.writeSecuraKeyToT5577, uid, newKey, oldKeys);
+
+  Future<void> writeGallagherToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(
+          ChameleonCommand.writeGallagherToT5577, uid, newKey, oldKeys);
+
+  Future<void> writePrescoToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(
+          ChameleonCommand.writePrescoToT5577, uid, newKey, oldKeys);
+
+  Future<void> writeVisa2000ToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(
+          ChameleonCommand.writeVisa2000ToT5577, uid, newKey, oldKeys);
+
+  Future<void> writeNoralsyToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(
+          ChameleonCommand.writeNoralsyToT5577, uid, newKey, oldKeys);
+
+  Future<void> writeKeriToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(ChameleonCommand.writeKeriToT5577, uid, newKey, oldKeys);
+
+  Future<void> writeNexWatchToT55XX(
+          Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) =>
+      _writeLfToT55XX(
+          ChameleonCommand.writeNexWatchToT5577, uid, newKey, oldKeys);
 
   Future<void> setSlotTagName(
       int index, String name, TagFrequency frequency) async {
@@ -1391,6 +1505,41 @@ class ChameleonCommunicator {
         (await sendCmd(ChameleonCommand.getAwidEmulatorID))!.data);
   }
 
+  Future<SecuraKeyCard> getSecuraKeyEmulatorID() async {
+    return SecuraKeyCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getSecuraKeyEmulatorID))!.data);
+  }
+
+  Future<GallagherCard> getGallagherEmulatorID() async {
+    return GallagherCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getGallagherEmulatorID))!.data);
+  }
+
+  Future<PrescoCard> getPrescoEmulatorID() async {
+    return PrescoCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getPrescoEmulatorID))!.data);
+  }
+
+  Future<Visa2000Card> getVisa2000EmulatorID() async {
+    return Visa2000Card.fromBytes(
+        (await sendCmd(ChameleonCommand.getVisa2000EmulatorID))!.data);
+  }
+
+  Future<NoralsyCard> getNoralsyEmulatorID() async {
+    return NoralsyCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getNoralsyEmulatorID))!.data);
+  }
+
+  Future<KeriCard> getKeriEmulatorID() async {
+    return KeriCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getKeriEmulatorID))!.data);
+  }
+
+  Future<NexWatchCard> getNexWatchEmulatorID() async {
+    return NexWatchCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getNexWatchEmulatorID))!.data);
+  }
+
   Future<DeviceSettings> getDeviceSettings() async {
     var resp = (await sendCmd(ChameleonCommand.getDeviceSettings))!.data;
     if (resp.length < 13) {
@@ -1791,6 +1940,56 @@ class ChameleonCommunicator {
       );
       offset = end;
     }
+  }
+
+  Future<(Uint8List, int, int)> mfPlusGetConfig() async {
+    final data = (await sendCmd(ChameleonCommand.mfPlusGetConfig))!.data;
+    if (data.length < 30) {
+      throw StateError('Invalid MIFARE Plus config payload (${data.length} bytes)');
+    }
+    return (data.sublist(0, 28), data[28], data[29]);
+  }
+
+  Future<void> mfPlusSetConfig(
+      Uint8List version, int securityLevel, int blockCount) async {
+    if (version.length != 28) {
+      throw ArgumentError('MIFARE Plus version payload must be 28 bytes');
+    }
+    await sendCmd(
+      ChameleonCommand.mfPlusSetConfig,
+      data: Uint8List.fromList(
+          [...version, securityLevel & 0xFF, blockCount & 0xFF]),
+    );
+  }
+
+  Future<void> mfPlusSetKey(int keyBlockNo, Uint8List key) async {
+    if (key.length != 16) {
+      throw ArgumentError('MIFARE Plus AES key must be 16 bytes');
+    }
+    await sendCmd(
+      ChameleonCommand.mfPlusSetKey,
+      data: Uint8List.fromList(
+          [keyBlockNo & 0xFF, (keyBlockNo >> 8) & 0xFF, ...key]),
+    );
+  }
+
+  Future<void> mfPlusSetBlocks(
+      int startBlock, int count, Uint8List data) async {
+    if (data.length != count * 16) {
+      throw ArgumentError('Block payload must be count * 16 bytes');
+    }
+    await sendCmd(
+      ChameleonCommand.mfPlusSetBlocks,
+      data: Uint8List.fromList([startBlock & 0xFF, count & 0xFF, ...data]),
+    );
+  }
+
+  Future<Uint8List> mfPlusGetBlocks(int startBlock, int count) async {
+    return (await sendCmd(
+      ChameleonCommand.mfPlusGetBlocks,
+      data: Uint8List.fromList([startBlock & 0xFF, count & 0xFF]),
+    ))!
+        .data;
   }
 
   Future<bool> mf0GetMagicMode() async {

@@ -186,11 +186,19 @@ class PluginApi {
       TagType.pyramid: device.setPyramidEmulatorID,
       TagType.fdxb: device.setFdxBEmulatorID,
       TagType.awid: device.setAwidEmulatorID,
+      TagType.securakey: device.setSecuraKeyEmulatorID,
+      TagType.gallagher: device.setGallagherEmulatorID,
+      TagType.presco: device.setPrescoEmulatorID,
+      TagType.visa2000: device.setVisa2000EmulatorID,
+      TagType.noralsy: device.setNoralsyEmulatorID,
+      TagType.keri: device.setKeriEmulatorID,
+      TagType.nexwatch: device.setNexWatchEmulatorID,
       TagType.idteck: device.setIdteckEmulatorID,
     };
     final hf =
         isMifareClassic(card.tag) ||
         isMifareUltralight(card.tag) ||
+        card.tag == TagType.mifarePlus ||
         card.tag == TagType.desfire ||
         card.tag == TagType.hf14a4;
     final lfSetter = isEM410X(card.tag)
@@ -210,7 +218,9 @@ class PluginApi {
     await device.setDefaultDataToSlot(slot, type);
     if (hf) {
       await writeHf14a4SlotIdentity(device, card);
-      if (card.tag != TagType.hf14a4 && card.tag != TagType.desfire) {
+      if (card.tag != TagType.hf14a4 &&
+          card.tag != TagType.desfire &&
+          card.tag != TagType.mifarePlus) {
         await writeHfDumpToSlot(device, slot, card.tag, card.data);
       }
       if (isMifareUltralight(card.tag)) {

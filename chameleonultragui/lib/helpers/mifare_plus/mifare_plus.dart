@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:chameleonultragui/bridge/chameleon.dart';
 import 'package:chameleonultragui/helpers/definitions.dart';
 import 'package:chameleonultragui/helpers/desfire/desfire.dart';
 import 'package:chameleonultragui/helpers/general.dart';
@@ -224,4 +225,49 @@ class MifarePlusReader {
     }
     return -1;
   }
+}
+
+/// Uploads a scanned MIFARE Plus card profile to an HF emulation slot.
+Future<void> uploadMifarePlusToSlot(
+  ChameleonCommunicator communicator,
+  int slot,
+  MifarePlusCardInfo info, {
+  String? slotName,
+  Uint8List? defaultAesKey,
+}) async {
+  await communicator.setReaderDeviceMode(false);
+  await communicator.enableSlot(slot, TagFrequency.hf, true);
+  await communicator.activateSlot(slot);
+  await communicator.setSlotType(slot, TagType.mifarePlus);
+  await communicator.setDefaultDataToSlot(slot, TagType.mifarePlus);
+
+  await communicator.setMf1AntiCollision(CardData(
+    uid: info.uid,
+    atqa: info.atqa,
+    sak: info.sak,
+    ats: info.ats,
+  ));
+
+  if (info.versionInfo != null) {
+    final verBytes = info.versionInfo!.toRawBytes();
+    if (verBytes.length == 28) {
+      final sl = switch (info.securityLevel) {
+        MifarePlusSecurityLevel.sl0 => 0,
+        MifarePlusSecurityLevel.sl1 => 1,
+        MifarePlusSecurityLevel.sl2 => 2,
+        MifarePlusSecurityLevel.sl3 => 3,
+        MifarePlusSecurityLevel.unknown => 3,
+      };
+      await communicator.mfPlusSetConfig(verBytes, sl, 128);
+    }
+  }
+
+  if (defaultAesKey != null && defaultAesKey.length == 16) {
+    await communicator.mfPlusSetKey(0xFFFF, defaultAesKey);
+  }
+
+  if (slotName != null && slotName.isNotEmpty) {
+    await communicator.setSlotTagName(slot, slotName, TagFrequency.hf);
+  }
+  await communicator.saveSlotData();
 }
