@@ -51,6 +51,9 @@ extension _DeviceMethods on PluginApi {
       'device.readPac': (_) async => device.readPac(),
       'device.readIoProx': (_) async => device.readIoProx(),
       'device.readJablotron': (_) async => device.readJablotron(),
+      'device.readParadox': (_) async => device.readParadox(),
+      'device.readIndala': (_) async => device.readIndala(),
+      'device.readPyramid': (_) async => device.readPyramid(),
       'device.getDeviceChipID': (a) async {
         return await device.getDeviceChipID();
       },
@@ -173,6 +176,18 @@ extension _DeviceMethods on PluginApi {
         await device.setIdteckEmulatorID(PluginApi.bytes(a[0]));
         return null;
       },
+      'device.setParadoxEmulatorID': (a) async {
+        await device.setParadoxEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setIndalaEmulatorID': (a) async {
+        await device.setIndalaEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
+      'device.setPyramidEmulatorID': (a) async {
+        await device.setPyramidEmulatorID(PluginApi.bytes(a[0]));
+        return null;
+      },
       'device.writeEM410XtoT55XX': (a) async {
         await device.writeEM410XtoT55XX(
           PluginApi.bytes(a[0]),
@@ -215,6 +230,22 @@ extension _DeviceMethods on PluginApi {
       },
       'device.writeIoProxToT55XX': (a) async {
         await device.writeIoProxToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeParadoxToT55XX': (a) async {
+        await device.writeParadoxToT55XX(
+          PluginApi.bytes(a[0]),
+          PluginApi.bytes(a[1]),
+          PluginApi.list(a[2]).map(PluginApi.bytes).toList(),
+        );
+        return null;
+      },
+      'device.writeIndalaToT55XX': (a) async {
+        await device.writeIndalaToT55XX(
           PluginApi.bytes(a[0]),
           PluginApi.bytes(a[1]),
           PluginApi.list(a[2]).map(PluginApi.bytes).toList(),

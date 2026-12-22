@@ -130,6 +130,15 @@ class ReadCardPageState extends State<ReadCardPage> {
     card ??= await appState.communicator!.readPac();
     card ??= await appState.communicator!.readIoProx();
     card ??= await appState.communicator!.readJablotron();
+    try {
+      card ??= await appState.communicator!.readParadox();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readIndala();
+    } catch (_) {}
+    try {
+      card ??= await appState.communicator!.readPyramid();
+    } catch (_) {}
 
 
     if (card != null) {

@@ -80,6 +80,24 @@ class SlotExportMenuState extends State<SlotExportMenu> {
           name: widget.names.lf,
           tag: widget.slotTypes.lf,
         );
+      } else if (widget.slotTypes.lf == TagType.paradox) {
+        return CardSave(
+          uid: (await appState.communicator!.getParadoxEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.indala) {
+        return CardSave(
+          uid: (await appState.communicator!.getIndalaEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
+      } else if (widget.slotTypes.lf == TagType.pyramid) {
+        return CardSave(
+          uid: (await appState.communicator!.getPyramidEmulatorID()).toString(),
+          name: widget.names.lf,
+          tag: widget.slotTypes.lf,
+        );
       }
     } else {
       if (widget.slotTypes.hf == TagType.hf14a4) {

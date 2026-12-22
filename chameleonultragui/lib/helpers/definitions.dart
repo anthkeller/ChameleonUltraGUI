@@ -120,6 +120,11 @@ enum ChameleonCommand {
   scanEM4X05Tag(3030),
   scanJablotronTag(3019),
   writeJablotronToT5577(3020),
+  scanPyramidTag(3021),
+  scanParadoxTag(3022),
+  writeParadoxToT5577(3023),
+  scanIndalaTag(3026),
+  writeIndalaToT5577(3027),
   lfSniff(3031),
 
   mf1LoadBlockData(4000),
@@ -190,7 +195,16 @@ enum ChameleonCommand {
   getJablotronEmulatorID(5011),
 
   setIdteckEmulatorID(5012),
-  getIdteckEmulatorID(5013);
+  getIdteckEmulatorID(5013),
+
+  setParadoxEmulatorID(5014),
+  getParadoxEmulatorID(5015),
+
+  setIndalaEmulatorID(5016),
+  getIndalaEmulatorID(5017),
+
+  setPyramidEmulatorID(5018),
+  getPyramidEmulatorID(5019);
 
   const ChameleonCommand(this.value);
   final int value;
@@ -208,6 +222,9 @@ enum TagType {
   jablotron(180),
   hidProx(200),
   ioProx(201),
+  pyramid(202),
+  paradox(203),
+  indala(300),
   idteck(310),
   mifareMini(1000),
   mifare1K(1001),
@@ -754,6 +771,51 @@ class IdteckCard extends LFCard {
 
   IdteckCard({
     super.type = TagType.idteck,
+    required super.uid,
+  });
+}
+
+class ParadoxCard extends LFCard {
+  factory ParadoxCard.fromBytes(Uint8List bytes) {
+    return ParadoxCard(uid: bytes);
+  }
+
+  factory ParadoxCard.fromUID(String uid) {
+    return ParadoxCard.fromBytes(hexToBytes(uid));
+  }
+
+  ParadoxCard({
+    super.type = TagType.paradox,
+    required super.uid,
+  });
+}
+
+class IndalaCard extends LFCard {
+  factory IndalaCard.fromBytes(Uint8List bytes) {
+    return IndalaCard(uid: bytes);
+  }
+
+  factory IndalaCard.fromUID(String uid) {
+    return IndalaCard.fromBytes(hexToBytes(uid));
+  }
+
+  IndalaCard({
+    super.type = TagType.indala,
+    required super.uid,
+  });
+}
+
+class PyramidCard extends LFCard {
+  factory PyramidCard.fromBytes(Uint8List bytes) {
+    return PyramidCard(uid: bytes);
+  }
+
+  factory PyramidCard.fromUID(String uid) {
+    return PyramidCard.fromBytes(hexToBytes(uid));
+  }
+
+  PyramidCard({
+    super.type = TagType.pyramid,
     required super.uid,
   });
 }

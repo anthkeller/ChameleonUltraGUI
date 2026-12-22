@@ -181,6 +181,9 @@ class PluginApi {
       TagType.pac: device.setPacEmulatorID,
       TagType.ioProx: device.setIoProxEmulatorID,
       TagType.jablotron: device.setJablotronEmulatorID,
+      TagType.paradox: device.setParadoxEmulatorID,
+      TagType.indala: device.setIndalaEmulatorID,
+      TagType.pyramid: device.setPyramidEmulatorID,
       TagType.idteck: device.setIdteckEmulatorID,
     };
     final hf =

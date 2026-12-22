@@ -1,5 +1,6 @@
 import 'package:chameleonultragui/gui/menu/tools/t55xx_block_editor.dart';
 import 'package:chameleonultragui/generated/i18n/app_localizations.dart';
+import 'package:chameleonultragui/gui/menu/tools/desfire_reader.dart';
 import 'package:chameleonultragui/gui/menu/tools/dictionary_download.dart';
 import 'package:chameleonultragui/gui/menu/tools/hf_sniffing.dart';
 import 'package:chameleonultragui/gui/menu/tools/gen4.dart';
@@ -85,6 +86,14 @@ class ToolsPageState extends State<ToolsPage> {
         description: localizations.hf_auth_description,
         icon: Icons.key,
         onPressed: const HfSniffingMenu(activeAuthentication: true),
+      ),
+      ToolItem(
+        name: 'MIFARE DESFire Reader',
+        description:
+            'Inspect DESFire / EV1 / EV2 / EV3 version, applications, and readable files',
+        icon: Icons.credit_card,
+        onPressed: const DesfireReaderMenu(),
+        isDeviceRequired: true,
       ),
       ToolItem(
         name: localizations.mifare_classic_gen4,

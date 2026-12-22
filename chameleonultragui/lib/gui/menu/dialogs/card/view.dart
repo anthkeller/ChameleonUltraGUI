@@ -4,6 +4,7 @@ import 'package:chameleonultragui/gui/menu/pages/dump_editor.dart';
 import 'package:chameleonultragui/helpers/definitions.dart';
 import 'package:chameleonultragui/helpers/mifare_classic/general.dart';
 import 'package:chameleonultragui/helpers/mifare_ultralight/general.dart';
+import 'package:chameleonultragui/helpers/ndef.dart';
 import 'package:flutter/material.dart';
 import 'package:chameleonultragui/helpers/general.dart';
 import 'package:chameleonultragui/sharedprefsprovider.dart';
@@ -65,6 +66,160 @@ class CardViewMenuState extends State<CardViewMenu> {
     setState(() {
       currentSavedCard = updatedCard;
     });
+  }
+
+  String _formatPageNumber(int page) {
+    return page.toString().padLeft(3, '0');
+  }
+
+  String _pageLabel(int page) {
+    if (page == 0) return 'UID / Manufacturer';
+    if (page == 1) return 'UID';
+    if (page == 2) return 'BCC / Static Lock Bytes';
+    if (page == 3) return 'CC';
+
+    final int pwdPage = mfUltralightGetPasswordPage(currentSavedCard.tag);
+    if (pwdPage > 1) {
+      if (page == pwdPage - 2) return 'Config Page 1';
+      if (page == pwdPage - 1) return 'Config Page 2';
+      if (page == pwdPage) return 'Password';
+      if (page == pwdPage + 1) return 'PACK';
+    }
+
+    return '';
+  }
+
+  List<NdefRecord> _decodeNdefRecords() {
+    if (currentSavedCard.data.isEmpty) return const [];
+    try {
+      final container =
+          NdefContainer.detect(currentSavedCard.tag, currentSavedCard.data);
+      if (container == null || container.message.isEmpty) return const [];
+      return NdefCodec.decodeMessage(container.message);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  String _ndefKindLabel(NdefRecord record) {
+    switch (record.kind) {
+      case NdefRecordKind.text:
+        return 'Text (${record.textLanguage})';
+      case NdefRecordKind.uri:
+        return 'URI';
+      case NdefRecordKind.mime:
+        return 'MIME (${record.typeName})';
+      case NdefRecordKind.external:
+        return 'External (${record.typeName})';
+      case NdefRecordKind.raw:
+        return record.typeName.isEmpty
+            ? 'Raw (TNF ${record.tnf})'
+            : 'Raw (${record.typeName})';
+    }
+  }
+
+  Widget _buildNdefCard(AppLocalizations localizations) {
+    final records = _decodeNdefRecords();
+    if (records.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'NDEF',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            for (int i = 0; i < records.length; i++) ...[
+              if (i > 0) const Divider(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _ndefKindLabel(records[i]),
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        const SizedBox(height: 2),
+                        SelectableText(records[i].displayValue),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: localizations.copy_field('NDEF'),
+                    onPressed: () async {
+                      await Clipboard.setData(
+                          ClipboardData(text: records[i].displayValue));
+                    },
+                    icon: const Icon(Icons.copy),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUltralightHexDump() {
+    if (currentSavedCard.data.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final List<Widget> lines = [];
+    for (int i = 0; i < currentSavedCard.data.length; i++) {
+      final Uint8List pageData = currentSavedCard.data[i];
+      final String hex =
+          pageData.isEmpty ? '-- -- -- --' : bytesToHexSpace(pageData);
+      final String label = _pageLabel(i);
+      lines.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: SelectableText(
+            label.isEmpty
+                ? 'Page ${_formatPageNumber(i)}: $hex'
+                : 'Page ${_formatPageNumber(i)}: $hex    [$label]',
+            style: const TextStyle(fontFamily: 'monospace'),
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Hex dump',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: lines,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -261,7 +416,11 @@ class CardViewMenuState extends State<CardViewMenu> {
                     ),
                   ],
                 ),
-              ])
+                _buildUltralightHexDump(),
+              ]),
+            if (isMifareClassic(currentSavedCard.tag) ||
+                isMifareUltralight(currentSavedCard.tag))
+              _buildNdefCard(localizations),
           ],
         ],
       )),

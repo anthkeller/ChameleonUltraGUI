@@ -670,6 +670,36 @@ class ChameleonCommunicator {
     return JablotronCard.fromBytes(resp.data);
   }
 
+  Future<ParadoxCard?> readParadox() async {
+    var resp = await sendCmd(ChameleonCommand.scanParadoxTag);
+
+    if (resp == null || resp.data.isEmpty) {
+      return null;
+    }
+
+    return ParadoxCard.fromBytes(resp.data);
+  }
+
+  Future<IndalaCard?> readIndala() async {
+    var resp = await sendCmd(ChameleonCommand.scanIndalaTag);
+
+    if (resp == null || resp.data.isEmpty) {
+      return null;
+    }
+
+    return IndalaCard.fromBytes(resp.data);
+  }
+
+  Future<PyramidCard?> readPyramid() async {
+    var resp = await sendCmd(ChameleonCommand.scanPyramidTag);
+
+    if (resp == null || resp.data.isEmpty) {
+      return null;
+    }
+
+    return PyramidCard.fromBytes(resp.data);
+  }
+
   Future<void> setEM410XEmulatorID(Uint8List uid) async {
     await sendCmd(ChameleonCommand.setEM410XemulatorID, data: uid);
   }
@@ -696,6 +726,18 @@ class ChameleonCommunicator {
 
   Future<void> setIdteckEmulatorID(Uint8List uid) async {
     await sendCmd(ChameleonCommand.setIdteckEmulatorID, data: uid);
+  }
+
+  Future<void> setParadoxEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setParadoxEmulatorID, data: uid);
+  }
+
+  Future<void> setIndalaEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setIndalaEmulatorID, data: uid);
+  }
+
+  Future<void> setPyramidEmulatorID(Uint8List uid) async {
+    await sendCmd(ChameleonCommand.setPyramidEmulatorID, data: uid);
   }
 
   Future<void> writeEM410XtoT55XX(
@@ -841,6 +883,34 @@ class ChameleonCommunicator {
     }
 
     await sendCmd(ChameleonCommand.writeIdteckToT5577,
+        data: Uint8List.fromList([...uid, ...newKey, ...keys]));
+  }
+
+  Future<void> writeParadoxToT55XX(
+      Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) async {
+    List<int> keys = [];
+
+    keys.addAll(newKey);
+
+    for (var oldKey in oldKeys) {
+      keys.addAll(oldKey);
+    }
+
+    await sendCmd(ChameleonCommand.writeParadoxToT5577,
+        data: Uint8List.fromList([...uid, ...newKey, ...keys]));
+  }
+
+  Future<void> writeIndalaToT55XX(
+      Uint8List uid, Uint8List newKey, List<Uint8List> oldKeys) async {
+    List<int> keys = [];
+
+    keys.addAll(newKey);
+
+    for (var oldKey in oldKeys) {
+      keys.addAll(oldKey);
+    }
+
+    await sendCmd(ChameleonCommand.writeIndalaToT5577,
         data: Uint8List.fromList([...uid, ...newKey, ...keys]));
   }
 
@@ -1244,6 +1314,21 @@ class ChameleonCommunicator {
   Future<IdteckCard> getIdteckEmulatorID() async {
     return IdteckCard.fromBytes(
         (await sendCmd(ChameleonCommand.getIdteckEmulatorID))!.data);
+  }
+
+  Future<ParadoxCard> getParadoxEmulatorID() async {
+    return ParadoxCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getParadoxEmulatorID))!.data);
+  }
+
+  Future<IndalaCard> getIndalaEmulatorID() async {
+    return IndalaCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getIndalaEmulatorID))!.data);
+  }
+
+  Future<PyramidCard> getPyramidEmulatorID() async {
+    return PyramidCard.fromBytes(
+        (await sendCmd(ChameleonCommand.getPyramidEmulatorID))!.data);
   }
 
   Future<DeviceSettings> getDeviceSettings() async {

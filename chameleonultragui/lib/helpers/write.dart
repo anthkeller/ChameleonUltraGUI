@@ -68,6 +68,8 @@ abstract class AbstractWriteHelper {
         type == TagType.jablotron ||
         type == TagType.pac ||
         type == TagType.ioProx ||
+        type == TagType.paradox ||
+        type == TagType.indala ||
         type == TagType.idteck) {
       return BaseT55XXCardHelper(appState.communicator!);
     }
