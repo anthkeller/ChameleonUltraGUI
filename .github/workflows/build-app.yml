@@ -51,13 +51,18 @@ jobs:
           settingsEvaluated { settings ->
               rewriteRepos(settings.pluginManagement.repositories)
               rewriteRepos(settings.dependencyResolutionManagement.repositories)
-              if (settings.pluginManagement.repositories.findByName('GoogleMavenCentralMirror') == null) {
-                  def mirror = settings.pluginManagement.repositories.maven {
+              def pmRepos = settings.pluginManagement.repositories
+              if (pmRepos.findByName('GoogleMavenCentralMirror') == null) {
+                  boolean wasEmpty = pmRepos.isEmpty()
+                  def mirror = pmRepos.maven {
                       name = 'GoogleMavenCentralMirror'
                       url = 'https://maven-central.storage-download.googleapis.com/maven2'
                   }
-                  settings.pluginManagement.repositories.remove(mirror)
-                  settings.pluginManagement.repositories.addFirst(mirror)
+                  pmRepos.remove(mirror)
+                  pmRepos.addFirst(mirror)
+                  if (wasEmpty) {
+                      pmRepos.gradlePluginPortal()
+                  }
               }
           }
           EOF
