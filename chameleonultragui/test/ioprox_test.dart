@@ -81,7 +81,7 @@ void main() {
         tester.state<CardCreateMenuState>(find.byType(CardCreateMenu));
     await tester.tap(find.byType(DropdownButton<TagType>));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('ioProx').last, 300,
+    await tester.scrollUntilVisible(find.text('ioProx'), 300,
         scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('ioProx').last);
     await tester.pumpAndSettle();
