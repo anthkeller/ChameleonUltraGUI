@@ -200,7 +200,9 @@ class PluginApi {
         isMifareUltralight(card.tag) ||
         card.tag == TagType.mifarePlus ||
         card.tag == TagType.desfire ||
-        card.tag == TagType.hf14a4;
+        card.tag == TagType.st25ta ||
+        card.tag == TagType.hf14a4 ||
+        card.tag == TagType.seos;
     final lfSetter = isEM410X(card.tag)
         ? device.setEM410XEmulatorID
         : lfSetters[card.tag];
@@ -218,9 +220,14 @@ class PluginApi {
     await device.setDefaultDataToSlot(slot, type);
     if (hf) {
       await writeHf14a4SlotIdentity(device, card);
-      if (card.tag != TagType.hf14a4 &&
+      if (card.tag == TagType.st25ta && card.data.isNotEmpty) {
+        await device.st25taSetNdef(
+            Uint8List.fromList(card.data.expand((e) => e).toList()));
+      } else if (card.tag != TagType.hf14a4 &&
           card.tag != TagType.desfire &&
-          card.tag != TagType.mifarePlus) {
+          card.tag != TagType.mifarePlus &&
+          card.tag != TagType.st25ta &&
+          card.tag != TagType.seos) {
         await writeHfDumpToSlot(device, slot, card.tag, card.data);
       }
       if (isMifareUltralight(card.tag)) {

@@ -649,6 +649,115 @@ class DesfireCardDump {
           'masterKeySettings': masterKeySettings!.toJson(),
         'applications': applications.map((a) => a.toJson()).toList(),
       };
+
+  /// Compact lossless representation stored in CardSave.data[0] for full slot reload.
+  Map<String, dynamic> toPersistenceJson() => {
+        'format': 'chameleon_desfire_v1',
+        'versionRaw': bytesToHex(version.toRawBytes()),
+        if (freeMemory != null) 'freeMemory': freeMemory,
+        if (masterKeySettings != null)
+          'masterKeySettings': [
+            masterKeySettings!.settingsByte,
+            masterKeySettings!.maxKeyCountByte,
+          ],
+        'applications': applications
+            .map((a) => {
+                  'aid': bytesToHex(a.aid),
+                  if (a.keySettings != null)
+                    'keySettings': [
+                      a.keySettings!.settingsByte,
+                      a.keySettings!.maxKeyCountByte,
+                    ],
+                  'files': a.files
+                      .map((f) => {
+                            'fileId': f.fileId,
+                            if (f.settings != null)
+                              'settings': {
+                                'rawFileType': f.settings!.rawFileType,
+                                'rawCommMode': f.settings!.rawCommMode,
+                                'arLow': f.settings!.accessRightsLow,
+                                'arHigh': f.settings!.accessRightsHigh,
+                                if (f.settings!.fileSize != null)
+                                  'fileSize': f.settings!.fileSize,
+                              },
+                            if (f.data != null) 'data': bytesToHex(f.data!),
+                            if (f.value != null) 'value': f.value,
+                          })
+                      .toList(),
+                })
+            .toList(),
+      };
+
+  static DesfireCardDump? tryFromPersistenceJson(Map<String, dynamic> json) {
+    if (json['format'] != 'chameleon_desfire_v1') return null;
+    final verHex = json['versionRaw'] as String?;
+    if (verHex == null) return null;
+    final verBytes = hexToBytes(verHex);
+    if (verBytes.length != 28) return null;
+
+    DesfireKeySettings? parseKs(dynamic raw) {
+      if (raw is List && raw.length >= 2) {
+        return DesfireKeySettings(
+          settingsByte: (raw[0] as num).toInt(),
+          maxKeyCountByte: (raw[1] as num).toInt(),
+        );
+      }
+      return null;
+    }
+
+    final apps = <DesfireApplicationDump>[];
+    final rawApps = json['applications'];
+    if (rawApps is List) {
+      for (final item in rawApps) {
+        if (item is! Map<String, dynamic>) continue;
+        final aidHex = item['aid'] as String?;
+        if (aidHex == null) continue;
+        final aidBytes = hexToBytes(aidHex);
+        if (aidBytes.length != 3) continue;
+        final files = <DesfireFileDump>[];
+        final rawFiles = item['files'];
+        if (rawFiles is List) {
+          for (final fi in rawFiles) {
+            if (fi is! Map<String, dynamic>) continue;
+            final fid = (fi['fileId'] as num?)?.toInt();
+            if (fid == null) continue;
+            DesfireFileSettings? settings;
+            final rs = fi['settings'];
+            if (rs is Map<String, dynamic>) {
+              settings = DesfireFileSettings(
+                fileId: fid,
+                rawFileType: (rs['rawFileType'] as num?)?.toInt() ?? 0,
+                rawCommMode: (rs['rawCommMode'] as num?)?.toInt() ?? 0,
+                accessRightsLow: (rs['arLow'] as num?)?.toInt() ?? 0xEE,
+                accessRightsHigh: (rs['arHigh'] as num?)?.toInt() ?? 0xEE,
+                fileSize: (rs['fileSize'] as num?)?.toInt(),
+              );
+            }
+            files.add(DesfireFileDump(
+              fileId: fid,
+              settings: settings,
+              data: fi['data'] is String
+                  ? hexToBytes(fi['data'] as String)
+                  : null,
+              value: (fi['value'] as num?)?.toInt(),
+            ));
+          }
+        }
+        apps.add(DesfireApplicationDump(
+          aid: aidBytes,
+          keySettings: parseKs(item['keySettings']),
+          files: files,
+        ));
+      }
+    }
+
+    return DesfireCardDump(
+      version: DesfireVersionInfo.fromBytes(verBytes),
+      freeMemory: (json['freeMemory'] as num?)?.toInt(),
+      masterKeySettings: parseKs(json['masterKeySettings']),
+      applications: apps,
+    );
+  }
 }
 
 /// High-level MIFARE DESFire (D40 / EV1 / EV2 / EV3) ISO7816-4 wrapped reader.

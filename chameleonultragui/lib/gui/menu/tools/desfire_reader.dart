@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:chameleonultragui/generated/i18n/app_localizations.dart';
+import 'package:chameleonultragui/helpers/definitions.dart';
 import 'package:chameleonultragui/helpers/desfire/desfire.dart';
 import 'package:chameleonultragui/helpers/general.dart';
 import 'package:chameleonultragui/helpers/ndef.dart';
 import 'package:chameleonultragui/main.dart';
+import 'package:chameleonultragui/sharedprefsprovider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -331,20 +333,63 @@ class _DesfireReaderMenuState extends State<DesfireReaderMenu> {
               ),
               if (_dump != null) ...[
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _scanning || _emulating
-                      ? null
-                      : _emulateInActiveSlot,
-                  icon: _emulating
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.sim_card_download),
-                  label: Text(_emulating
-                      ? 'Uploading to Slot...'
-                      : 'Emulate in Active Slot'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _scanning || _emulating
+                            ? null
+                            : _emulateInActiveSlot,
+                        icon: _emulating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.sim_card_download),
+                        label: Text(_emulating
+                            ? 'Uploading...'
+                            : 'Emulate in Slot'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _scanning || _emulating
+                            ? null
+                            : () {
+                                final appState =
+                                    context.read<ChameleonGUIState>();
+                                final d = _dump!;
+                                final cards = appState
+                                    .sharedPreferencesProvider
+                                    .getCards();
+                                final encoded = Uint8List.fromList(utf8.encode(
+                                    jsonEncode(d.toPersistenceJson())));
+                                cards.add(CardSave(
+                                  uid: bytesToHexSpace(d.version.uid),
+                                  sak: 0x20,
+                                  atqa: Uint8List.fromList([0x44, 0x03]),
+                                  ats: Uint8List.fromList(
+                                      [0x06, 0x75, 0x00, 0x81, 0x02, 0x80]),
+                                  name: d.version.productName,
+                                  tag: TagType.desfire,
+                                  data: [encoded],
+                                ));
+                                appState.sharedPreferencesProvider
+                                    .setCards(cards);
+                                appState.changesMade();
+                                setState(() {
+                                  _emulateMessage =
+                                      'Saved ${d.version.productName} (${d.applications.length} apps) to Saved Cards';
+                                });
+                              },
+                        icon: const Icon(Icons.save),
+                        label: const Text('Save to Cards'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               if (_emulateMessage.isNotEmpty) ...[

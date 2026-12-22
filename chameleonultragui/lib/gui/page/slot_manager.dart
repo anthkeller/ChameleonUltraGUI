@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chameleonultragui/gui/component/card_list.dart';
 import 'package:chameleonultragui/gui/component/error_page.dart';
 import 'package:chameleonultragui/gui/menu/dialogs/slot/settings.dart';
 import 'package:chameleonultragui/helpers/definitions.dart';
+import 'package:chameleonultragui/helpers/desfire/desfire.dart';
 import 'package:chameleonultragui/helpers/general.dart';
 import 'package:chameleonultragui/helpers/hf14a4_slot.dart';
 import 'package:chameleonultragui/helpers/mifare_classic/general.dart';
@@ -152,21 +154,78 @@ class SlotManagerPageState extends State<SlotManagerPage> {
       refreshSlot();
     } else if (card.tag == TagType.hf14a4 ||
         card.tag == TagType.desfire ||
-        card.tag == TagType.mifarePlus) {
+        card.tag == TagType.mifarePlus ||
+        card.tag == TagType.st25ta ||
+        card.tag == TagType.seos) {
       close(context, card.name);
       setUploadState(0);
-      await appState.communicator!.setReaderDeviceMode(false);
-      await appState.communicator!
-          .enableSlot(gridPosition, TagFrequency.hf, true);
-      await appState.communicator!.activateSlot(gridPosition);
-      await appState.communicator!.setSlotType(gridPosition, card.tag);
-      await appState.communicator!.setDefaultDataToSlot(gridPosition, card.tag);
-      await writeHf14a4SlotIdentity(appState.communicator!, card);
-      await appState.communicator!.setSlotTagName(
+      final slotName =
+          (card.name.isEmpty) ? localizations.no_name : card.name;
+
+      DesfireCardDump? desfireDump;
+      if (card.tag == TagType.desfire && card.data.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(utf8.decode(card.data.first));
+          if (decoded is Map<String, dynamic>) {
+            desfireDump = DesfireCardDump.tryFromPersistenceJson(decoded);
+          }
+        } catch (_) {
+          // Fall back to basic ISO14443-4 identity upload below.
+        }
+      }
+
+      if (desfireDump != null) {
+        await uploadDesfireDumpToSlot(
+          appState.communicator!,
           gridPosition,
-          (card.name.isEmpty) ? localizations.no_name : card.name,
-          TagFrequency.hf);
-      await appState.communicator!.saveSlotData();
+          desfireDump,
+          slotName: slotName,
+        );
+      } else {
+        await appState.communicator!.setReaderDeviceMode(false);
+        await appState.communicator!
+            .enableSlot(gridPosition, TagFrequency.hf, true);
+        await appState.communicator!.activateSlot(gridPosition);
+        await appState.communicator!.setSlotType(gridPosition, card.tag);
+        await appState.communicator!
+            .setDefaultDataToSlot(gridPosition, card.tag);
+        await writeHf14a4SlotIdentity(appState.communicator!, card);
+        if (card.tag == TagType.st25ta && card.data.isNotEmpty) {
+          final ndefBytes =
+              Uint8List.fromList(card.data.expand((e) => e).toList());
+          await appState.communicator!.st25taSetNdef(ndefBytes);
+        } else if (card.tag == TagType.mifarePlus && card.data.isNotEmpty) {
+          final maxBlocks = card.data.length.clamp(0, 128);
+          int blockIdx = 0;
+          while (blockIdx < maxBlocks) {
+            if (card.data[blockIdx].length != 16) {
+              blockIdx++;
+              continue;
+            }
+            final chunkStart = blockIdx;
+            final chunkBytes = <int>[];
+            int chunkCount = 0;
+            while (blockIdx < maxBlocks &&
+                chunkCount < 16 &&
+                card.data[blockIdx].length == 16) {
+              chunkBytes.addAll(card.data[blockIdx]);
+              blockIdx++;
+              chunkCount++;
+            }
+            if (chunkCount > 0) {
+              await appState.communicator!.mfPlusSetBlocks(
+                chunkStart,
+                chunkCount,
+                Uint8List.fromList(chunkBytes),
+              );
+              setUploadState((blockIdx / maxBlocks * 100).round());
+            }
+          }
+        }
+        await appState.communicator!
+            .setSlotTagName(gridPosition, slotName, TagFrequency.hf);
+        await appState.communicator!.saveSlotData();
+      }
       setUploadState(100);
       appState.changesMade();
       refreshSlot();

@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:chameleonultragui/generated/i18n/app_localizations.dart';
+import 'package:chameleonultragui/helpers/definitions.dart';
 import 'package:chameleonultragui/helpers/desfire/desfire.dart';
 import 'package:chameleonultragui/helpers/general.dart';
 import 'package:chameleonultragui/helpers/mifare_plus/mifare_plus.dart';
 import 'package:chameleonultragui/main.dart';
+import 'package:chameleonultragui/sharedprefsprovider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +24,77 @@ class _MifarePlusReaderMenuState extends State<MifarePlusReaderMenu> {
   bool _emulating = false;
   String _status = '';
   String _error = '';
+
+  final TextEditingController _keyBlockController =
+      TextEditingController(text: '4000');
+  final TextEditingController _aesKeyController =
+      TextEditingController(text: 'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF');
+  final TextEditingController _blockNumController =
+      TextEditingController(text: '1');
+  final TextEditingController _blockDataController =
+      TextEditingController(text: '00000000000000000000000000000000');
+
+  @override
+  void dispose() {
+    _keyBlockController.dispose();
+    _aesKeyController.dispose();
+    _blockNumController.dispose();
+    _blockDataController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _setSlotAesKey() async {
+    final communicator = context.read<ChameleonGUIState>().communicator;
+    if (communicator == null) return;
+    try {
+      final blk = int.parse(_keyBlockController.text.trim(), radix: 16);
+      final key =
+          hexToBytes(_aesKeyController.text.replaceAll(RegExp(r'\s+'), ''));
+      await communicator.mfPlusSetKey(blk, key);
+      await communicator.saveSlotData();
+      setState(() {
+        _error = '';
+        _status =
+            'Updated AES-128 key for 0x${blk.toRadixString(16).toUpperCase()}';
+      });
+    } catch (e) {
+      setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _readSlotBlock() async {
+    final communicator = context.read<ChameleonGUIState>().communicator;
+    if (communicator == null) return;
+    try {
+      final blk = int.parse(_blockNumController.text.trim());
+      final data = await communicator.mfPlusGetBlocks(blk, 1);
+      setState(() {
+        _error = '';
+        _blockDataController.text = bytesToHex(data);
+        _status = 'Read block $blk from active MIFARE Plus slot';
+      });
+    } catch (e) {
+      setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _writeSlotBlock() async {
+    final communicator = context.read<ChameleonGUIState>().communicator;
+    if (communicator == null) return;
+    try {
+      final blk = int.parse(_blockNumController.text.trim());
+      final data =
+          hexToBytes(_blockDataController.text.replaceAll(RegExp(r'\s+'), ''));
+      await communicator.mfPlusSetBlocks(blk, 1, data);
+      await communicator.saveSlotData();
+      setState(() {
+        _error = '';
+        _status = 'Wrote block $blk to active MIFARE Plus slot';
+      });
+    } catch (e) {
+      setState(() => _error = e.toString());
+    }
+  }
 
   Future<void> _emulateInActiveSlot() async {
     final info = _info;
@@ -219,19 +292,60 @@ class _MifarePlusReaderMenuState extends State<MifarePlusReaderMenu> {
               ),
               if (_info != null) ...[
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed:
-                      (_scanning || _emulating) ? null : _emulateInActiveSlot,
-                  icon: _emulating
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.sim_card),
-                  label: Text(_emulating
-                      ? 'Uploading to Slot...'
-                      : 'Emulate in Active Slot'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: (_scanning || _emulating)
+                            ? null
+                            : _emulateInActiveSlot,
+                        icon: _emulating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.sim_card),
+                        label: Text(_emulating
+                            ? 'Uploading...'
+                            : 'Emulate in Slot'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: (_scanning || _emulating)
+                            ? null
+                            : () {
+                                final appState =
+                                    context.read<ChameleonGUIState>();
+                                final i = _info!;
+                                final cards = appState
+                                    .sharedPreferencesProvider
+                                    .getCards();
+                                cards.add(CardSave(
+                                  uid: bytesToHexSpace(i.uid),
+                                  sak: i.sak,
+                                  atqa: i.atqa,
+                                  ats: i.ats,
+                                  name: i.variant,
+                                  tag: TagType.mifarePlus,
+                                  data: [],
+                                ));
+                                appState.sharedPreferencesProvider
+                                    .setCards(cards);
+                                appState.changesMade();
+                                setState(() {
+                                  _status =
+                                      'Saved ${i.variant} to Saved Cards';
+                                });
+                              },
+                        icon: const Icon(Icons.save),
+                        label: const Text('Save to Cards'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
               if (!_scanning && !_emulating && _status.isNotEmpty) ...[
@@ -254,6 +368,91 @@ class _MifarePlusReaderMenuState extends State<MifarePlusReaderMenu> {
                 const SizedBox(height: 12),
                 _buildInfoCard(_info!),
               ],
+              const SizedBox(height: 8),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Active Slot AES Key & Block Editor'),
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: TextField(
+                          controller: _keyBlockController,
+                          decoration: const InputDecoration(
+                            labelText: 'Key Blk (hex)',
+                            hintText: '4000 / FFFF',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _aesKeyController,
+                          decoration: const InputDecoration(
+                            labelText: 'AES-128 Key (32 hex)',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ElevatedButton.icon(
+                    onPressed: _setSlotAesKey,
+                    icon: const Icon(Icons.vpn_key),
+                    label: const Text('Set Slot AES Key'),
+                  ),
+                  const Divider(height: 16),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 90,
+                        child: TextField(
+                          controller: _blockNumController,
+                          decoration: const InputDecoration(
+                            labelText: 'Block #',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _blockDataController,
+                          decoration: const InputDecoration(
+                            labelText: '16-Byte Block Data (hex)',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _readSlotBlock,
+                          child: const Text('Read Block'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _writeSlotBlock,
+                          child: const Text('Write Block'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ],
           ),
         ),

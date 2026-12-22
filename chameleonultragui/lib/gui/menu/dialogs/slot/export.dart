@@ -162,10 +162,20 @@ class SlotExportMenuState extends State<SlotExportMenu> {
         return readHf14a4SlotIdentity(appState.communicator!, widget.names.hf);
       }
       if (widget.slotTypes.hf == TagType.desfire ||
-          widget.slotTypes.hf == TagType.mifarePlus) {
+          widget.slotTypes.hf == TagType.mifarePlus ||
+          widget.slotTypes.hf == TagType.st25ta ||
+          widget.slotTypes.hf == TagType.seos) {
         final card = await readHf14a4SlotIdentity(
             appState.communicator!, widget.names.hf);
         card.tag = widget.slotTypes.hf;
+        if (widget.slotTypes.hf == TagType.st25ta) {
+          try {
+            final ndef = await appState.communicator!.st25taGetNdef();
+            if (ndef.$1.isNotEmpty) {
+              card.data = [ndef.$1];
+            }
+          } catch (_) {}
+        }
         return card;
       }
 

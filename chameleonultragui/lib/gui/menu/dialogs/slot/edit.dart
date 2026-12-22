@@ -56,6 +56,7 @@ class SlotEditMenuState extends State<SlotEditMenu> {
   TagType previousTagType = TagType.unknown;
   EmulatorSettings? emulatorSettings;
   Mf1PrngType? mf1PrngType;
+  bool? mf1StrictKeyBAuth;
   int detectionCount = 0;
 
   @override
@@ -195,7 +196,9 @@ class SlotEditMenuState extends State<SlotEditMenu> {
         isMifareUltralight(selectedType!) ||
         selectedType! == TagType.mifarePlus ||
         selectedType! == TagType.desfire ||
-        selectedType! == TagType.hf14a4) {
+        selectedType! == TagType.st25ta ||
+        selectedType! == TagType.hf14a4 ||
+        selectedType! == TagType.seos) {
       try {
         CardData data = await appState.communicator!.mf1GetAntiCollData();
         uidController.text = bytesToHexSpace(data.uid);
@@ -216,6 +219,13 @@ class SlotEditMenuState extends State<SlotEditMenu> {
             mf1PrngType = await appState.communicator!.getMf1PrngType();
           } catch (_) {
             mf1PrngType = null;
+          }
+
+          try {
+            mf1StrictKeyBAuth =
+                await appState.communicator!.getMf1StrictKeyBAuth();
+          } catch (_) {
+            mf1StrictKeyBAuth = null;
           }
         } else if (isMifareUltralight(selectedType!)) {
           Uint8List version =
@@ -351,7 +361,9 @@ class SlotEditMenuState extends State<SlotEditMenu> {
         isMifareUltralight(selectedType!) ||
         selectedType! == TagType.mifarePlus ||
         selectedType! == TagType.desfire ||
-        selectedType! == TagType.hf14a4) {
+        selectedType! == TagType.st25ta ||
+        selectedType! == TagType.hf14a4 ||
+        selectedType! == TagType.seos) {
       var cardData = CardData(
           uid: hexToBytes(uidController.text),
           atqa: hexToBytes(atqaController.text),
@@ -773,6 +785,27 @@ class SlotEditMenuState extends State<SlotEditMenu> {
                                                               .shadow);
                                                 }
                                               }),
+                                          if (mf1StrictKeyBAuth != null) ...[
+                                            const SizedBox(height: 8),
+                                            const Text('Strict Key B Auth'),
+                                            const SizedBox(height: 8),
+                                            ToggleButtonsWrapper(
+                                                items: [
+                                                  localizations.yes,
+                                                  localizations.no
+                                                ],
+                                                selectedValue:
+                                                    mf1StrictKeyBAuth! ? 0 : 1,
+                                                onChange: (int index) async {
+                                                  await appState.communicator!
+                                                      .setMf1StrictKeyBAuth(
+                                                          index == 0);
+                                                  setState(() {
+                                                    mf1StrictKeyBAuth =
+                                                        index == 0;
+                                                  });
+                                                }),
+                                          ],
                                         ]),
                                       if (isMifareUltralight(selectedType!) &&
                                           emulatorSettings != null)

@@ -62,6 +62,8 @@ enum ChameleonCommand {
   bleClearBondedDevices(1032),
   bleGetPairEnable(1036),
   bleSetPairEnable(1037),
+  bleGetAdvertisingEnable(1044),
+  bleSetAdvertisingEnable(1045),
 
   // hf reader commands
   scan14ATag(2000),
@@ -188,6 +190,11 @@ enum ChameleonCommand {
   mf1SetPrngType(4041),
   mf1SetFieldOffDoReset(4038),
   mf1GetFieldOffDoReset(4039),
+  seosReadEmuData(4042),
+  seosWriteEmuData(4043),
+  seosWriteEmuKeys(4044),
+  mf1GetStrictKeyBAuth(4045),
+  mf1SetStrictKeyBAuth(4046),
   desfireGetVersion(4047),
   desfireSetVersion(4048),
   desfireClearData(4049),
@@ -199,6 +206,8 @@ enum ChameleonCommand {
   mfPlusSetKey(4055),
   mfPlusSetBlocks(4056),
   mfPlusGetBlocks(4057),
+  st25taGetNdef(4058),
+  st25taSetNdef(4059),
 
   // read slot info
   mf1GetBlockData(4008),
@@ -306,7 +315,9 @@ enum TagType {
   ultralight21(1106),
   mifarePlus(1200),
   desfire(1300),
-  hf14a4(3000);
+  st25ta(2000),
+  hf14a4(3000),
+  seos(3001);
 
   const TagType(this.value);
   final int value;
@@ -580,6 +591,7 @@ class DeviceSettings {
   String key;
   int? wakeTimeSeconds;
   int? longPressThreshold;
+  bool? bleAdvertisingEnabled;
 
   DeviceSettings(
       {this.animation = AnimationSetting.none,
@@ -590,7 +602,26 @@ class DeviceSettings {
       this.pairingEnabled = false,
       this.key = "",
       this.wakeTimeSeconds,
-      this.longPressThreshold});
+      this.longPressThreshold,
+      this.bleAdvertisingEnabled});
+}
+
+class SeosEmuData {
+  Uint8List data;
+  Uint8List oid;
+  Uint8List dataTag;
+  Uint8List diversifier;
+  int hashAlg;
+  int encrAlg;
+
+  SeosEmuData({
+    required this.data,
+    required this.oid,
+    required this.dataTag,
+    required this.diversifier,
+    this.hashAlg = 1,
+    this.encrAlg = 9,
+  });
 }
 
 enum MifareClassicValueBlockOperator {

@@ -218,8 +218,12 @@ String chameleonTagToString(TagType tag, AppLocalizations localizations) {
     return "MIFARE Plus";
   } else if (tag == TagType.desfire) {
     return "MIFARE DESFire";
+  } else if (tag == TagType.st25ta) {
+    return "ST25TA (Type 4 NDEF)";
   } else if (tag == TagType.hf14a4) {
     return "ISO14443-4 (T=CL)";
+  } else if (tag == TagType.seos) {
+    return "HID Seos";
   } else {
     return localizations.unknown;
   }
@@ -482,7 +486,9 @@ List<TagType> getTagTypesByFrequency(TagFrequency frequency) {
       TagType.ultralight21,
       TagType.mifarePlus,
       TagType.desfire,
-      TagType.hf14a4
+      TagType.st25ta,
+      TagType.hf14a4,
+      TagType.seos
     ];
   } else if (frequency == TagFrequency.lf) {
     return [

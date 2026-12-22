@@ -1,3 +1,4 @@
+import 'package:chameleonultragui/bridge/chameleon.dart';
 import 'package:chameleonultragui/gui/component/card_button.dart';
 import 'package:chameleonultragui/gui/component/mifare/classic.dart';
 import 'package:chameleonultragui/gui/component/error_message.dart';
@@ -101,6 +102,93 @@ class ReadCardPageState extends State<ReadCardPage> {
   Timer? hfScanTimer;
   Timer? lfScanTimer;
 
+  /// `'fast'` = common 8 protocols, `'all'` = all 18 LF protocols, or a specific TagType.name.
+  String lfScanFilter = 'fast';
+  String lfScanningStatus = '';
+
+  static const List<TagType> _fastLfProtocols = [
+    TagType.em410X,
+    TagType.hidProx,
+    TagType.ioProx,
+    TagType.viking,
+    TagType.fdxb,
+    TagType.awid,
+    TagType.pyramid,
+    TagType.indala,
+  ];
+
+  static const List<TagType> _allLfProtocols = [
+    TagType.em410X,
+    TagType.hidProx,
+    TagType.viking,
+    TagType.pac,
+    TagType.ioProx,
+    TagType.jablotron,
+    TagType.paradox,
+    TagType.pyramid,
+    TagType.fdxb,
+    TagType.awid,
+    TagType.securakey,
+    TagType.gallagher,
+    TagType.presco,
+    TagType.visa2000,
+    TagType.noralsy,
+    TagType.indala,
+    TagType.keri,
+    TagType.nexwatch,
+  ];
+
+  List<TagType> _selectedLfProtocols() {
+    if (lfScanFilter == 'fast') return _fastLfProtocols;
+    if (lfScanFilter == 'all') return _allLfProtocols;
+    final match = _allLfProtocols.where((t) => t.name == lfScanFilter);
+    return match.isNotEmpty ? [match.first] : _fastLfProtocols;
+  }
+
+  Future<LFCard?> _scanSingleLfProtocol(
+      ChameleonCommunicator communicator, TagType type) async {
+    switch (type) {
+      case TagType.em410X:
+        return communicator.readEM410X();
+      case TagType.hidProx:
+        return communicator.readHIDProx();
+      case TagType.viking:
+        return communicator.readViking();
+      case TagType.pac:
+        return communicator.readPac();
+      case TagType.ioProx:
+        return communicator.readIoProx();
+      case TagType.jablotron:
+        return communicator.readJablotron();
+      case TagType.paradox:
+        return communicator.readParadox();
+      case TagType.indala:
+        return communicator.readIndala();
+      case TagType.pyramid:
+        return communicator.readPyramid();
+      case TagType.fdxb:
+        return communicator.readFdxB();
+      case TagType.awid:
+        return communicator.readAwid();
+      case TagType.securakey:
+        return communicator.readSecuraKey();
+      case TagType.gallagher:
+        return communicator.readGallagher();
+      case TagType.presco:
+        return communicator.readPresco();
+      case TagType.visa2000:
+        return communicator.readVisa2000();
+      case TagType.noralsy:
+        return communicator.readNoralsy();
+      case TagType.keri:
+        return communicator.readKeri();
+      case TagType.nexwatch:
+        return communicator.readNexWatch();
+      default:
+        return null;
+    }
+  }
+
   void updateMifareClassicRecovery() {
     setState(() {
       mfcInfo.recovery = mfcInfo.recovery;
@@ -115,67 +203,40 @@ class ReadCardPageState extends State<ReadCardPage> {
 
   Future<void> readLFInfo() async {
     var appState = Provider.of<ChameleonGUIState>(context, listen: false);
+    var localizations = AppLocalizations.of(context)!;
 
     setState(() {
       lfInfo = LFCardInfo();
+      lfScanningStatus = '';
     });
 
     if (!await appState.communicator!.isReaderDeviceMode()) {
       await appState.communicator!.setReaderDeviceMode(true);
     }
 
-    LFCard? card = await appState.communicator!.readEM410X();
-    card ??= await appState.communicator!.readHIDProx();
-    card ??= await appState.communicator!.readViking();
-    card ??= await appState.communicator!.readPac();
-    card ??= await appState.communicator!.readIoProx();
-    card ??= await appState.communicator!.readJablotron();
-    try {
-      card ??= await appState.communicator!.readParadox();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readIndala();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readPyramid();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readFdxB();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readAwid();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readSecuraKey();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readGallagher();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readPresco();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readVisa2000();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readNoralsy();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readKeri();
-    } catch (_) {}
-    try {
-      card ??= await appState.communicator!.readNexWatch();
-    } catch (_) {}
+    LFCard? card;
+    for (final proto in _selectedLfProtocols()) {
+      if (!mounted) break;
+      setState(() {
+        lfScanningStatus = chameleonTagToString(proto, localizations);
+      });
+      try {
+        card = await _scanSingleLfProtocol(appState.communicator!, proto);
+      } catch (_) {}
+      if (card != null) break;
+    }
 
-
+    if (!mounted) return;
     if (card != null) {
       setState(() {
         lfInfo.card = card;
+        lfScanningStatus = '';
         scanInProgress = false;
       });
     } else {
       setState(() {
         lfInfo.cardExist = false;
+        lfScanningStatus = '';
         scanInProgress = false;
       });
     }
@@ -790,6 +851,46 @@ class ReadCardPageState extends State<ReadCardPage> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: fieldFontSize),
                       ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: lfScanFilter,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'LF Scan Profile',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: 'fast',
+                            child: Text('Fast Scan (8 common LF protocols)'),
+                          ),
+                          const DropdownMenuItem(
+                            value: 'all',
+                            child: Text('All LF Protocols (18 protocols)'),
+                          ),
+                          ..._allLfProtocols.map((t) => DropdownMenuItem(
+                                value: t.name,
+                                child: Text(
+                                    'Only: ${chameleonTagToString(t, localizations)}'),
+                              )),
+                        ],
+                        onChanged: scanInProgress
+                            ? null
+                            : (val) {
+                                if (val != null) {
+                                  setState(() => lfScanFilter = val);
+                                }
+                              },
+                      ),
+                      if (scanInProgress && lfScanningStatus.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Probing: $lfScanningStatus...',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       isSmallScreen
                           ? Column(

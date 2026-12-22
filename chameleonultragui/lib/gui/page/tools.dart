@@ -8,6 +8,8 @@ import 'package:chameleonultragui/gui/menu/tools/gen4.dart';
 import 'package:chameleonultragui/gui/menu/tools/lf_sniffing.dart';
 import 'package:chameleonultragui/gui/menu/tools/mifare_plus_reader.dart';
 import 'package:chameleonultragui/gui/menu/tools/t55xx_password_cleaner.dart';
+import 'package:chameleonultragui/gui/menu/tools/tcl_emv_tool.dart';
+import 'package:chameleonultragui/gui/menu/tools/type4_ndef_tool.dart';
 import 'package:chameleonultragui/main.dart';
 import 'package:chameleonultragui/gui/menu/tools/mifare_value_blocks.dart';
 import 'package:chameleonultragui/gui/menu/tools/raw_commands.dart';
@@ -111,6 +113,22 @@ class ToolsPageState extends State<ToolsPage> {
             'Scan 125 kHz EM4205, EM4305, and EM4x69 transponders and decode their UID and configuration word',
         icon: Icons.sensors,
         onPressed: const Em4x05ReaderMenu(),
+        isDeviceRequired: true,
+      ),
+      ToolItem(
+        name: 'ISO14443-4 (T=CL), EMV & Seos',
+        description:
+            'Run EMV/PPSE scans, send reader APDUs, configure static T=CL responders, and edit HID Seos slots',
+        icon: Icons.contactless,
+        onPressed: const TclEmvToolMenu(),
+        isDeviceRequired: true,
+      ),
+      ToolItem(
+        name: 'Type 4 NDEF (ST25TA) & NTAG 424 DNA',
+        description:
+            'Read Type 4 NDEF & NTAG 424 DNA SDM/SUN tags, or write up to 3.5 KB phone-readable NDEF to an ST25TA slot',
+        icon: Icons.tap_and_play,
+        onPressed: const Type4NdefToolMenu(),
         isDeviceRequired: true,
       ),
       ToolItem(

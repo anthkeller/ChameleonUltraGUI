@@ -47,6 +47,10 @@ class ChameleonSettingsState extends State<ChameleonSettings> {
         settings.longPressThreshold =
             await appState.communicator!.getLongPressThreshold();
       }
+      if (capabilities.contains(ChameleonCommand.bleGetAdvertisingEnable.value)) {
+        settings.bleAdvertisingEnabled =
+            await appState.communicator!.getBleAdvertisingEnabled();
+      }
     } catch (_) {}
 
     return settings;
@@ -371,6 +375,39 @@ class ChameleonSettingsState extends State<ChameleonSettings> {
                         : [],
                     const SizedBox(height: 10),
                     const Text("BLE:"),
+                    if (settings.bleAdvertisingEnabled != null) ...[
+                      const SizedBox(height: 10),
+                      const Text('BLE Advertising (USB only):'),
+                      const SizedBox(height: 8),
+                      ToggleButtonsWrapper(
+                          items: [
+                            localizations.enabled,
+                            localizations.disabled,
+                          ],
+                          selectedValue:
+                              settings.bleAdvertisingEnabled! ? 0 : 1,
+                          onChange: (int index) async {
+                            if (appState.connector!.connectionType ==
+                                ConnectionType.ble) {
+                              scaffoldMessenger.showSnackBar(const SnackBar(
+                                content: Text(
+                                    'BLE advertising can only be changed over USB'),
+                              ));
+                              return;
+                            }
+                            try {
+                              await appState.communicator!
+                                  .setBleAdvertisingEnabled(index == 0);
+                              await appState.communicator!.saveSettings();
+                              settings.bleAdvertisingEnabled = index == 0;
+                              if (mounted) setState(() {});
+                              appState.changesMade();
+                            } catch (e) {
+                              scaffoldMessenger.showSnackBar(SnackBar(
+                                  content: Text('${localizations.error}: $e')));
+                            }
+                          }),
+                    ],
                     const SizedBox(height: 10),
                     Text('${localizations.ble_pairing}:'),
                     const SizedBox(height: 10),

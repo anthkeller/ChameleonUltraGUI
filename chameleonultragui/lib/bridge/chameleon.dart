@@ -1992,6 +1992,144 @@ class ChameleonCommunicator {
         .data;
   }
 
+  Future<bool> getBleAdvertisingEnabled() async {
+    return (await sendCmd(ChameleonCommand.bleGetAdvertisingEnable))!
+            .data[0] ==
+        1;
+  }
+
+  Future<void> setBleAdvertisingEnabled(bool enabled) async {
+    await sendCmd(ChameleonCommand.bleSetAdvertisingEnable,
+        data: Uint8List.fromList([enabled ? 1 : 0]));
+  }
+
+  Future<bool> getMf1StrictKeyBAuth() async {
+    return (await sendCmd(ChameleonCommand.mf1GetStrictKeyBAuth))!.data[0] == 1;
+  }
+
+  Future<void> setMf1StrictKeyBAuth(bool enabled) async {
+    await sendCmd(ChameleonCommand.mf1SetStrictKeyBAuth,
+        data: Uint8List.fromList([enabled ? 1 : 0]));
+  }
+
+  Future<SeosEmuData> seosReadEmuData() async {
+    final raw = (await sendCmd(ChameleonCommand.seosReadEmuData))!.data;
+    int off = 0;
+    Uint8List readChunk() {
+      if (off >= raw.length) return Uint8List(0);
+      final len = raw[off++];
+      final end = (off + len <= raw.length) ? off + len : raw.length;
+      final out = raw.sublist(off, end);
+      off = end;
+      return out;
+    }
+
+    final data = readChunk();
+    final oid = readChunk();
+    final dataTag = readChunk();
+    final diversifier = readChunk();
+    final hashAlg = off < raw.length ? raw[off++] : 1;
+    final encrAlg = off < raw.length ? raw[off++] : 9;
+    return SeosEmuData(
+      data: data,
+      oid: oid,
+      dataTag: dataTag,
+      diversifier: diversifier,
+      hashAlg: hashAlg,
+      encrAlg: encrAlg,
+    );
+  }
+
+  Future<void> seosWriteEmuData(SeosEmuData seos) async {
+    await sendCmd(
+      ChameleonCommand.seosWriteEmuData,
+      data: Uint8List.fromList([
+        seos.data.length,
+        ...seos.data,
+        seos.oid.length,
+        ...seos.oid,
+        seos.dataTag.length,
+        ...seos.dataTag,
+        seos.diversifier.length,
+        ...seos.diversifier,
+        seos.hashAlg & 0xFF,
+        seos.encrAlg & 0xFF,
+      ]),
+    );
+  }
+
+  Future<void> seosWriteEmuKeys(
+      Uint8List authKey, Uint8List privEnc, Uint8List privMac) async {
+    if (authKey.length != 16 || privEnc.length != 16 || privMac.length != 16) {
+      throw ArgumentError('All three Seos AES keys must be 16 bytes');
+    }
+    await sendCmd(
+      ChameleonCommand.seosWriteEmuKeys,
+      data: Uint8List.fromList([...authKey, ...privEnc, ...privMac]),
+    );
+  }
+
+  /// Reads the complete NDEF message from an active ST25TA slot, returning (ndefBytes, readOnly).
+  Future<(Uint8List, bool)> st25taGetNdef() async {
+    final builder = BytesBuilder(copy: false);
+    int offset = 0;
+    int totalLen = 0;
+    bool readOnly = false;
+    while (true) {
+      final resp = (await sendCmd(
+        ChameleonCommand.st25taGetNdef,
+        data: Uint8List.fromList([
+          offset & 0xFF,
+          (offset >> 8) & 0xFF,
+          240,
+          0,
+        ]),
+      ))!
+          .data;
+      if (resp.length < 3) break;
+      totalLen = resp[0] | (resp[1] << 8);
+      readOnly = resp[2] != 0;
+      final chunk = resp.sublist(3);
+      builder.add(chunk);
+      offset += chunk.length;
+      if (chunk.isEmpty || offset >= totalLen) break;
+    }
+    return (builder.toBytes(), readOnly);
+  }
+
+  /// Writes an NDEF message (up to 3582 bytes) to an active ST25TA slot.
+  Future<void> st25taSetNdef(Uint8List ndefMessage,
+      {bool readOnly = false}) async {
+    if (ndefMessage.length > 3582) {
+      throw ArgumentError('ST25TA NDEF message exceeds 3582-byte capacity');
+    }
+    if (ndefMessage.isEmpty) {
+      await sendCmd(
+        ChameleonCommand.st25taSetNdef,
+        data: Uint8List.fromList([0, 0, 0, 0, readOnly ? 1 : 0]),
+      );
+      return;
+    }
+    int offset = 0;
+    while (offset < ndefMessage.length) {
+      final end = (offset + 200 < ndefMessage.length)
+          ? offset + 200
+          : ndefMessage.length;
+      await sendCmd(
+        ChameleonCommand.st25taSetNdef,
+        data: Uint8List.fromList([
+          offset & 0xFF,
+          (offset >> 8) & 0xFF,
+          ndefMessage.length & 0xFF,
+          (ndefMessage.length >> 8) & 0xFF,
+          readOnly ? 1 : 0,
+          ...ndefMessage.sublist(offset, end),
+        ]),
+      );
+      offset = end;
+    }
+  }
+
   Future<bool> mf0GetMagicMode() async {
     return (await sendCmd(ChameleonCommand.mf0NtagGetUidMagicMode))!.data[0] ==
         1;
